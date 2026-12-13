@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2652,
-      "projection_hash_sha256": "eda1aa1f64171fdfd7836c1398d8ab607316c5a502bde82845526860bfbec10f",
+      "last_event_seq": 2746,
+      "projection_hash_sha256": "473de2805ce0b2606fcd45bcf3a763af9e28d813031eb7137986aa198753c8c2",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-13T00:42:33Z"
+    "updated_at": "2026-12-13T14:07:19Z"
   },
   "project": {
     "name": "esaa-core",
@@ -6625,16 +6625,553 @@
         ]
       },
       "completed_at": "2026-12-13T00:37:09Z"
+    },
+    {
+      "task_id": "CTX35-01",
+      "task_kind": "qa",
+      "title": "Investigar autossuficiência do dispatch na beta 35",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 1: agente sem memória, skill ou fonte deve operar pelo contexto. Comparar JSON, admissibilidade por dry-run e regras vigentes em src/esaa/dispatch.py e task_admin.py. Aceite: reproduzir dependência, claim, conclusão, review, done e identidade ativa. Documentar causas, limitações e roteiro reproduzível. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudanças no runtime, contratos, instalação, publicação ou outras frentes. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "docs/qa/ctx35-baseline.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T00:54:06Z",
+      "verification": {
+        "checks": [
+          "CLI b35: seis estados observados, dry-runs em projeto público e assinado. Diferença de B restrita à sequência. Evidência em docs/qa/ctx35-baseline.md."
+        ]
+      },
+      "completed_at": "2026-12-13T00:55:16Z"
+    },
+    {
+      "task_id": "CTX35-02",
+      "task_kind": "spec",
+      "title": "Especificar decisões operacionais no dispatch",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 1: agente sem memória, skill ou fonte deve operar pelo contexto. Usar docs/qa/ctx35-baseline.md e contratos em .roadmap. Aceite: definir dados mínimos, estados de conhecimento, pré-requisitos por ação, compatibilidade, decisões neutras, critérios e protocolo de avaliação em sessões novas. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudanças no runtime, contratos, instalação, publicação ou outras frentes. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CTX35-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "docs/spec/ctx35-dispatch.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-spec",
+      "started_at": "2026-12-13T00:55:20Z",
+      "verification": {
+        "checks": [
+          "Especificação C1–C7, exemplo JSON validado, precedência de bloqueios, protocolo em sessões novas e distinção entre estado e admissão."
+        ]
+      },
+      "completed_at": "2026-12-13T00:56:04Z"
+    },
+    {
+      "task_id": "CTX35-03",
+      "task_kind": "qa",
+      "title": "Experimentar um consumidor sem contexto prévio",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 1: agente sem memória, skill ou fonte deve operar pelo contexto. Aplicar docs/spec/ctx35-dispatch.md e docs/qa/ctx35-baseline.md. Aceite: ensaio reproduzível por CLI isolada, comparar agente determinístico conservador com comandos propostos, medir recusas, lacunas e efeitos. Separar simulação de validação com modelo real. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudanças no runtime, contratos, instalação, publicação ou outras frentes. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CTX35-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_ctx35_probe.py",
+          "docs/qa/ctx35-experiment.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T00:56:09Z",
+      "verification": {
+        "checks": [
+          "Seis observações idênticas no checkout e pipx. Uma recusa versus uma oportunidade perdida. Replay completo ok. Sem modelos externos."
+        ]
+      },
+      "completed_at": "2026-12-13T00:57:48Z"
+    },
+    {
+      "task_id": "CTX35-04",
+      "task_kind": "impl",
+      "title": "C1: compartilhar admissão de claim",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 1: agente sem memória, skill ou fonte deve operar pelo contexto. Aplicar C1. Dependência ausente, pendente ou substituição impedem comando, com estado e código idênticos ao validador. Testar transição de B, sem mutação. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Seguir docs/spec/ctx35-dispatch.md. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CTX35-03"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/claim_admission.py",
+          "src/esaa/seeds.py",
+          "src/esaa/dispatch.py",
+          "tests/test_ctx35_probe.py",
+          "tests/test_ctx35_claim.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T01:02:33Z",
+      "verification": {
+        "checks": [
+          "15 testes passaram. B sem claim antes de A e aceito após A. Cobertos ausente, supersedência, eligible, dry-run, histórico e destino intactos."
+        ]
+      },
+      "completed_at": "2026-12-13T01:03:53Z"
+    },
+    {
+      "task_id": "CTX35-05",
+      "task_kind": "impl",
+      "title": "C2 a C7: decisão validada e vinculada à revisão",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 1: agente sem memória, skill ou fonte deve operar pelo contexto. Implementar matriz C2–C7 e integrar C1: actor, assinatura, runner, limites, evidência, revisão neutra e terminalidade. Guardar versão no comando e revalidar sob lock. Preservar formatos compatíveis e cache. Testar cenários positivos, negativos, concorrência e ausência de efeitos. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Seguir docs/spec/ctx35-dispatch.md. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CTX35-04"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/admission.py",
+          "src/esaa/dispatch.py",
+          "src/esaa/task_admin.py",
+          "src/esaa/submission.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/queries.py",
+          "src/esaa/submission_rejections.py",
+          "src/esaa/context_guard.py",
+          "src/esaa/validator.py",
+          "src/esaa/workspace/AGENTS.md",
+          "tests/test_ctx35_admission.py",
+          "tests/test_ctx35_guard.py",
+          "tests/test_dispatch_next_command.py",
+          "tests/test_agent_03.py",
+          "tests/test_ctx35_probe.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T01:03:57Z",
+      "verification": {
+        "checks": [
+          "C2–C7: testes de admissão, assinatura, evidência, concorrência, política, perfis e CLI passaram antes da entrega. Corrigido POLICY_INVALID detectado na primeira suíte. Ruff, Black e mypy ok. Regressão completa repetida em QA."
+        ]
+      },
+      "completed_at": "2026-12-13T01:16:41Z"
+    },
+    {
+      "task_id": "CTX35-06",
+      "task_kind": "qa",
+      "title": "Validar C1 a C7 em workspaces isolados",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 1: agente sem memória, skill ou fonte deve operar pelo contexto. Confrontar cada critério da especificação com CLI e efeitos reais, repetir comparação de B, testar cache e alteração concorrente. Registrar versões, resultados, limites e distinguir ensaios automatizados de sessões independentes. Não editar produção. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Seguir docs/spec/ctx35-dispatch.md. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CTX35-05"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_ctx35_integrated.py",
+          "docs/qa/ctx35-results.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T01:16:47Z",
+      "verification": {
+        "checks": [
+          "C1–C7: 1114 testes passaram, 5 skips, 88,85% de cobertura. Ensaio integrado adicional e contraprova de B passaram no wheel isolado. Sem amostra independente de modelos."
+        ]
+      },
+      "completed_at": "2026-12-13T12:53:53Z"
+    },
+    {
+      "task_id": "RC35-01",
+      "task_kind": "qa",
+      "title": "Medir cobertura de recuperação e definir critérios",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 2: orientar recuperação determinística para os códigos emitidos pelo runtime. Comparar inventário, erros de CLI e eventos fora da lista, reproduzir falhas em dry-run e definir regras para repetição, reconciliação, diagnóstico e abstenção. Aceite: baseline reproduzível e matriz de risco. Depende de CTX35-06. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/reject_codes.py, errors.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CTX35-06"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "docs/qa/rc35-baseline.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T12:56:06Z",
+      "verification": {
+        "checks": [
+          "Baseline executada em fixture pública, 7/125, DEPENDENCY_NOT_DONE e STALE_STATE_HASH desconhecidos, SHA-256 inalterado. Matriz e reprodução em docs/qa/rc35-baseline.md."
+        ]
+      },
+      "completed_at": "2026-12-13T12:58:14Z"
+    },
+    {
+      "task_id": "RC35-02",
+      "task_kind": "impl",
+      "title": "Oferecer recuperação por código e contexto da operação",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 2: orientar recuperação determinística para os códigos emitidos pelo runtime. Aplicar docs/qa/rc35-baseline.md. Cobrir todo ALL_CODES com instruções estruturadas específicas e fallback seguro. Integrar --recovery, consulta do catálogo, retorno de verificação e admissão. Sem repetição automática, manter códigos de saída, formato padrão e invariantes do dispatch. Testar cobertura, risco de commit incerto, permissões, falhas de parsing e caminhos de sucesso. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/reject_codes.py, errors.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "RC35-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/errors.py",
+          "src/esaa/recovery.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/service_core.py",
+          "src/esaa/admission.py",
+          "tests/test_rc35_recovery.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T12:58:18Z",
+      "verification": {
+        "checks": [
+          "125 regras canônicas e 22 complementares, consulta sem workspace, dicas opcionais na CLI, orçamento de leitura, proteção de resultados assinados e eventos. 78 testes focais e 26 na rechecagem de inventário, C1–C7 e camadas, com sobreposição. Ruff, Black nos arquivos alterados e mypy OK."
+        ]
+      },
+      "completed_at": "2026-12-13T13:03:31Z"
+    },
+    {
+      "task_id": "RC35-03",
+      "task_kind": "qa",
+      "title": "Avaliar recuperação por máquina de ponta a ponta",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Problema 2: orientar recuperação determinística para os códigos emitidos pelo runtime. Repetir cenário de contexto obsoleto, bloqueios, integridade e verificação. Validar que correções indicadas permitem retomar sem escrita duplicada, comparar baseline e registrar lacunas. Aceite: testes isolados, documentação de consumo e resultados quantitativos. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/reject_codes.py, errors.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "RC35-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "docs/qa/rc35-results.md",
+          "tests/test_rc35_cli.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T13:03:36Z",
+      "verification": {
+        "checks": [
+          "QA RC35 12/12, incluindo recuperação após commit, contexto vencido, integridade, admissão e executor simulado com digest preservado. Rodada geral 1121 passaram, 5 pulados, 1 aviso, cobertura 88,64%. Rodada focada final com test_agent_04 13/13 e 96,55% em recovery.py. Detalhes em docs/qa/rc35-results.md."
+        ]
+      },
+      "completed_at": "2026-12-13T13:07:59Z"
+    },
+    {
+      "task_id": "RS35-01",
+      "task_kind": "impl",
+      "title": "Reconstruir continuidade de resume pelo histórico confirmado",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Retomada após interrupção. Preservar campos legados. Reconciliar ciclos, entrega, revisão, rejeições e efeitos, recuperar execução válida do candidato sem reexecutar e integrar admissão atual sem escrita. Isolar atores e impedir comandos em estado divergente. Testar consulta e integridade. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/queries.py, admission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "RC35-03"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/queries.py",
+          "src/esaa/continuity.py",
+          "tests/test_rs35.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T13:11:25Z",
+      "verification": {
+        "checks": [
+          "Reconstrução por replay, referência de revisão e entrega, efeitos conferidos, admissão e evidência vinculada ao ciclo, proteção contra corrida. 5 testes novos e 5 legados aprovados, Ruff e Black OK."
+        ]
+      },
+      "completed_at": "2026-12-13T13:14:24Z"
+    },
+    {
+      "task_id": "RS35-02",
+      "task_kind": "qa",
+      "title": "Validar retomada em processos independentes",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Retomada após interrupção. Simular perda de resposta, retomar sem duplicar transições, conferir integridade do log e documentar protocolo e limites. Validar testes de regressão. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/queries.py, admission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "RS35-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_rs35_cli.py",
+          "docs/qa/rs35.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T13:14:29Z",
+      "verification": {
+        "checks": [
+          "Regressão selecionada 122 aprovados e 4 pulados. Teste adicional em processos separados aprovado, com perda das respostas, sem duplicar claim, verificação, entrega, efeito e revisão. Executor simulado. Ruff Black mypy OK. Protocolo e limites em docs/qa/rs35.md."
+        ]
+      },
+      "completed_at": "2026-12-13T13:16:06Z"
+    },
+    {
+      "task_id": "ID35-01",
+      "task_kind": "impl",
+      "title": "Idempotência nas escritas do ciclo da tarefa",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Idempotência de escritas. Adicionar --request-id em task create, claim, complete, review e submit. Cobrir CLI e serviço, recibo antes de guarda vencida sem contornar autorização, concorrência, conflito de conteúdo e dry-run. Preservar chamadas sem chave. Testar efeitos e regressão. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/request_receipts.py, submission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "RS35-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/task_admin.py",
+          "src/esaa/submission.py",
+          "src/esaa/request_receipts.py",
+          "tests/test_id35.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T13:18:12Z",
+      "verification": {
+        "checks": [
+          "Adicionados request-id em task create, claim, complete, review e submit, recibos no evento com trava, conflito antes da admissão de plugin e guarda de contexto para novas escritas. 21 testes focais passaram incluindo concorrência, autorização e snapshot. Ruff, Black, mypy OK."
+        ]
+      },
+      "completed_at": "2026-12-13T13:20:55Z"
+    },
+    {
+      "task_id": "ID35-02",
+      "task_kind": "qa",
+      "title": "Validar reenvio no ciclo de escrita",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Idempotência de escritas. Repetir operações em processos independentes e verificar ausência de novos eventos e efeitos. Documentar cobertura e operações restantes. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/request_receipts.py, submission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "ID35-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_id35_cli.py",
+          "docs/qa/id35.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T13:21:00Z",
+      "verification": {
+        "checks": [
+          "Regressão focal 168 aprovados. Teste adicional CLI em processos independentes cobre os cinco comandos, descarta primeira resposta e confere bytes do histórico, ID do evento e ausência de nova gravação. Ruff, Black e mypy OK. Limites documentados em docs/qa/id35.md."
+        ]
+      },
+      "completed_at": "2026-12-13T13:22:40Z"
+    },
+    {
+      "task_id": "IX35-01",
+      "task_kind": "impl",
+      "title": "Cobrir escritas restantes com idempotência e reserva durável",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Idempotência de escritas. CLI: alterações, liberações, issues/hotfix, verificação, process/run e administração. Proteger efeitos após interrupção e concorrência, separar chaves, detectar mudança de intenção e preservar resultados de verificação. Sem reexecução automática em estado incerto. Manter compatibilidade sem chave e testar. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/request_receipts.py, submission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "ID35-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/write_requests.py",
+          "src/esaa/recovery.py",
+          "src/esaa/reject_codes.py",
+          "src/esaa/service.py",
+          "tests/test_ix35.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T13:24:25Z",
+      "verification": {
+        "checks": [
+          "42 comandos adicionais via reserva persistente, chave por runner e ator, conflito de conteúdo, bloqueio de execução incerta, resultado de verificação revalidado, API write_once. 10 testes IX e 21 de contrato passaram. Ruff, Black e mypy OK."
+        ]
+      },
+      "completed_at": "2026-12-13T13:28:56Z"
+    },
+    {
+      "task_id": "IX35-02",
+      "task_kind": "qa",
+      "title": "Auditar cobertura de escritas e interrupções",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Idempotência de escritas. Testar CLI entre processos, batches, falha após efeito, recibos e invariantes. Verificar inventário e documentar consumo e limites. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/request_receipts.py, submission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "IX35-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_ix35_cli.py",
+          "docs/qa/ix35.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T13:29:00Z",
+      "verification": {
+        "checks": [
+          "Inventário 47 escritas (5 anteriores e 42 novas). Reenvios observados nos 42 comandos. 21 testes focais e 100% de linhas em write_requests.py, incluindo término abrupto, concorrência e corrupção. Suíte geral 1153 aprovados, 5 pulados, 1 aviso, 89,19%. Executor simulado. Limites em docs/qa/ix35.md."
+        ]
+      },
+      "completed_at": "2026-12-13T13:36:05Z"
+    },
+    {
+      "task_id": "TK35-01",
+      "task_kind": "impl",
+      "title": "Reduzir tokens e automatizar reutilização segura de contexto",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Economia de tokens para modelos. Compactar JSON padrão de contextos mantendo semântica e modo completo. Implementar reaproveitamento automático por cliente, sem persistir conteúdo nem ocultar estado vivo. Invalidar mudanças de contrato, ator, workspace e conteúdo. Testar equivalência, invalidação e ausência de escrita. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/dispatch.py, cli_handlers.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "IX35-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/cli.py",
+          "src/esaa/context_cache.py",
+          "tests/test_tk35.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T13:38:22Z",
+      "verification": {
+        "checks": [
+          "JSON compacto por padrão nas consultas operacionais e em next_context, --known-context e ContextSession com confirmação e escopo de cache. 3 novos testes e 11 de regressão aprovados, Ruff Black e mypy OK."
+        ]
+      },
+      "completed_at": "2026-12-13T13:40:20Z"
+    },
+    {
+      "task_id": "TK35-02",
+      "task_kind": "qa",
+      "title": "Medir economia real de contexto em tokens",
+      "description": "ESAA-Core 0.5.0b35, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Economia de tokens para modelos. Comparar fluxo padrão, anterior e reutilização em processos CLI com tokenizer real. Verificar ciclo, integridade e documentar protocolo e resultados reproduzíveis. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/dispatch.py, cli_handlers.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "TK35-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_tk35_cli.py",
+          "docs/qa/tk35.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T13:40:25Z",
+      "verification": {
+        "checks": [
+          "Benchmark o200k_base de 10 consultas em processos independentes, 2 tarefas done, reconstrução idêntica, 7 acertos. Anterior 28771, compacto 18219 e sessão 11430 incluindo flags. 175 regressões selecionadas passaram. Protocolo e reprodução em docs/qa/tk35.md."
+        ]
+      },
+      "completed_at": "2026-12-13T13:42:32Z"
+    },
+    {
+      "task_id": "REL-ESAA-050B36",
+      "task_kind": "impl",
+      "title": "Preparar e validar distribuição esaa-core 0.5.0b36",
+      "description": "Em /home/elzobrito/desenvolvimento/ESAA-Core preparar a próxima beta das frentes CTX35, RC35, RS35, ID35, IX35 e TK35. Alterar somente versão no módulo constants e instruções e changelog nos outputs. Validar versão, wheel, sdist, CLI, regressão, consistência do log antes do commit, push e PyPI autorizados. Não alterar contratos ou credenciais.",
+      "status": "done",
+      "depends_on": [
+        "TK35-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/constants.py",
+          "readme.md",
+          "CHANGELOG.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "readme.md",
+        "CHANGELOG.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T13:54:11Z",
+      "verification": {
+        "checks": [
+          "Preparada 0.5.0b36 com wheel e sdist isolados, twine check --strict, pip check, pip-audit --strict, Ruff, Black e mypy aprovados. Wheel instalado em venv limpa passou fluxo com recuperação, cache, retomada, reenvios e verify --full até done. Publicação externa posterior ao fechamento e commit."
+        ]
+      },
+      "completed_at": "2026-12-13T14:07:19Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 191
+      "done": 209
     },
     "by_kind": {
-      "impl": 130,
-      "qa": 31,
-      "spec": 30
+      "impl": 138,
+      "qa": 40,
+      "spec": 31
     }
   }
 }

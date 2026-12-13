@@ -1,5 +1,13 @@
 # Unreleased
 
+## 0.5.0b36
+
+- Evaluate dispatch prerequisites against current task state, actor, policy and candidate. Guard submissions with --if-context.
+- Provide recovery guidance for every registered rejection code and expose the recovery catalogue.
+- Reconstruct task continuity with resume, including delivery, review, file effects and reusable verification evidence.
+- Extend --request-id to all 47 CLI write commands. Keep workspace reservations under .roadmap/write-requests for operations with non-atomic effects. Reconcile REQUEST_IN_DOUBT before attempting further writes.
+- Compact operational JSON by default and support acknowledged context reuse with ContextSession and --known-context.
+
 ## 0.5.0b35
 
 - Add capabilities, doctor, resume, task lint and review-context for agent workflows.

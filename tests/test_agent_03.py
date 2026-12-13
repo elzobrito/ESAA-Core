@@ -11,9 +11,10 @@ def test_real_gate(tmp_path, monkeypatch):
     bootstrap_workspace(root)
     svc, candidate = ready(root)
     ctx = svc.dispatch_context("T-C")
-    assert ctx["next_operation"] == "verification.run" and not ctx["ready_to_submit"]
+    assert ctx["next_operation"] == "prepare_candidate" and not ctx["ready_to_submit"]
     assert not ctx["next_command"] and "example_envelope" not in ctx
-    assert ctx["verification_argv"][-6:] == ["run", "T-C", "--actor", "agent-impl", "--candidate", "-"]
+    assert ctx["verification_argv"] is None
+    assert svc.dispatch_context("T-C", candidate=candidate)["next_operation"] == "verification.run"
     attest(svc, candidate, monkeypatch)
     svc.submit(candidate, actor="agent-impl", dry_run=True)
     candidate["file_updates"][0]["content"] = "different"

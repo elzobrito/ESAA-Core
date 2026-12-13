@@ -7,7 +7,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import yaml
 from jsonschema.exceptions import SchemaError
@@ -15,13 +15,16 @@ from jsonschema.exceptions import SchemaError
 from .adapters.http_llm import HttpLlmAdapter
 from .cli_handlers import CliContext, command_path, dispatch_cli
 from .constants import ESAA_VERSION, PACKAGE_VERSION, PROTOCOL_VERSION, SCHEMA_VERSION
+from .context_cache import reference_contexts
 from .errors import ESAAError, recovery_hint
 from .oplog import emit_oplog_entry, oplog_path_from_env
 from .provenance import ENV_RUNNER_ID
 from .queries import format_query
+from .recovery import READS, annotate_result, verification_error
 from .reject_codes import WORKSPACE_INVALID
 from .service import ESAAService
 from .store import reset_concurrency_metrics
+from .write_requests import EVENT_WRITES, RESERVED_WRITES
 
 
 def _format_cli_output(result: dict[str, Any], output_format: str) -> str:
@@ -53,8 +56,18 @@ def _format_cli_output(result: dict[str, Any], output_format: str) -> str:
     )
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+class _UsageError(Exception):
+    pass
+
+
+def _build_parser(structured_errors: bool = False) -> argparse.ArgumentParser:
+    class Parser(argparse.ArgumentParser):
+        def error(self, message: str) -> NoReturn:
+            if structured_errors:
+                raise _UsageError
+            super().error(message)
+
+    parser = Parser(
         prog="esaa",
         description="ESAA deterministic orchestrator core",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -73,6 +86,7 @@ Exit codes:
   2  Verification mismatch/corrupted, broken hash chain or failed verification run""",
     )
     parser.add_argument("--recovery", action="store_true", help="include structured recovery hints on errors")
+    parser.add_argument("--if-context", help="require the exact dispatch revision and intent")
     parser.add_argument("--root", default=".", help="project root path")
     parser.add_argument(
         "--runner",
@@ -86,6 +100,9 @@ Exit codes:
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
+
+    recovery = sub.add_parser("recovery", help="show recovery advice for one code or the whole catalogue")
+    recovery.add_argument("code", nargs="?", help="stable error or diagnostic code")
 
     cmd_bootstrap = sub.add_parser("bootstrap", help="install packaged ESAA governance templates")
     cmd_bootstrap.add_argument(
@@ -307,10 +324,19 @@ Exit codes:
     rc.add_argument("task_id", help="task in review")
     rc.add_argument("--actor", required=True, help="prospective reviewer")
     cmd_dispatch = sub.add_parser("dispatch-context", help="show the minimal harness context for one task")
+    cmd_dispatch.add_argument("--actor", help="prospective actor (default is a suggestion)")
+    cmd_dispatch.add_argument("--candidate", help="agent.result JSON file or - for a concrete dry-run")
+    cmd_dispatch.add_argument("--authorization", help="signed authorization file for read-only evaluation")
     cmd_dispatch.add_argument("task_id", help="target task identifier")
     cmd_dispatch.add_argument(
         "--detail", choices=["minimal", "operational", "diagnostic", "full"], help="context representation"
     )
+    for consumer in (cmd_dispatch, resume, cmd_submit, cmd_claim, cmd_complete, cmd_review):
+        consumer.add_argument(
+            "--known-context",
+            action="append",
+            help="new or an acknowledged context SHA256 (repeatable, transitions require --include-context)",
+        )
     cmd_dispatch.add_argument("--known-schema", help="SHA256 of cached schema slice")
 
     cmd_reject = sub.add_parser("reject", help="append an orchestrator output.rejected event")
@@ -858,10 +884,22 @@ Exit codes:
     cmd_replay = sub.add_parser("replay", help="rebuild state until event id/seq")
     cmd_replay.add_argument("--until", default=None, help="event_seq (number) or event_id")
     cmd_replay.add_argument("--no-write", action="store_true", help="compute replay without writing views")
+
+    def add_keys(node: argparse.ArgumentParser, path: str = "") -> None:
+        if path in EVENT_WRITES | RESERVED_WRITES:
+            node.add_argument(
+                "--request-id", help="stable key for the same intent (1-128 ASCII letters, digits or ._:-)"
+            )
+        for action in node._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for name, child in action.choices.items():
+                    add_keys(child, (path + " " + name).strip())
+
+    add_keys(parser)
     return parser
 
 
-def _report_cli_error(code: str, message: str, recovery: bool = False) -> int:
+def _report_cli_error(code: str, message: str, recovery: bool = False, command: str | None = None) -> int:
     """RF08: one short JSON line; traceback is opt-in, including exception causes."""
     lines = message.splitlines()
     msg = lines[0] if lines else code
@@ -869,7 +907,7 @@ def _report_cli_error(code: str, message: str, recovery: bool = False) -> int:
         msg = msg[:197] + "..."
     data: dict[str, Any] = {"error_code": code, "error_message": msg}
     if recovery:
-        data["recovery"] = recovery_hint(code)
+        data["recovery"] = recovery_hint(code, read_only=command in READS)
     print(json.dumps(data, ensure_ascii=True), file=sys.stderr)
     if os.environ.get("ESAA_DEBUG") == "1":
         traceback.print_exc(file=sys.stderr)
@@ -889,6 +927,8 @@ def _build_adapter_from_args(args: Any) -> HttpLlmAdapter | None:
 
 
 def _exit_code_for_result(args: Any, result: dict[str, Any]) -> int:
+    if args.command == "status":
+        return 2 if result.get("verify_status") in ("mismatch", "corrupted") else 0
     if (
         args.command == "verification"
         and getattr(args, "verification_command", None) == "run"
@@ -916,7 +956,9 @@ def main(argv: list[str] | None = None) -> int:
         "error_code": None,
     }
     try:
-        args = _build_parser().parse_args(argv)
+        tokens = sys.argv[1:] if argv is None else argv
+        options = tokens[: tokens.index("--")] if "--" in tokens else tokens
+        args = _build_parser("--recovery" in options).parse_args(tokens)
         meta["command"] = " ".join(command_path(args))
         meta["runner"] = getattr(args, "runner", None)
         meta["dry_run"] = bool(getattr(args, "dry_run", False))
@@ -931,7 +973,28 @@ def main(argv: list[str] | None = None) -> int:
             if result != 0:
                 meta["error_code"] = "VERIFY_FAILED"
             return result
-        print(_format_cli_output(result, getattr(args, "format", "json")))
+        if args.recovery:
+            if meta["command"] in ("verification run", "verification result"):
+                failure = verification_error(result)
+                if failure:
+                    hint = recovery_hint(
+                        failure,
+                        read_only=args.verification_command == "result",
+                        committed=args.verification_command == "run" and bool(result.get("run_id")),
+                    )
+                    print(json.dumps(dict(error_code=failure, recovery=hint)), file=sys.stderr)
+            else:
+                annotate_result(meta["command"], result)
+        detail = getattr(args, "detail", None)
+        if (
+            args.command in ("dispatch-context", "review-context", "resume") or "next_context" in result
+        ) and detail not in ("full", "diagnostic"):
+            known = getattr(args, "known_context", None)
+            if known:
+                reference_contexts(result, known)
+            print(json.dumps(result, ensure_ascii=True, separators=(",", ":")))
+        else:
+            print(_format_cli_output(result, getattr(args, "format", "json")))
         code = _exit_code_for_result(args, result)
         meta["exit_code"] = code
         if code != 0:
@@ -942,6 +1005,10 @@ def main(argv: list[str] | None = None) -> int:
                 or "EXIT_NONZERO"
             )
         return code
+    except _UsageError:
+        meta.update(exit_code=2, error_code="INVALID_ARGUMENT")
+        _report_cli_error("INVALID_ARGUMENT", "Invalid CLI arguments. Consult --help.", True)
+        return 2
     except SystemExit as exc:
         code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 2)
         meta["exit_code"] = code
@@ -950,14 +1017,14 @@ def main(argv: list[str] | None = None) -> int:
     except ESAAError as exc:
         meta["error_code"] = exc.code
         meta["exit_code"] = _report_cli_error(
-            exc.code, exc.message, getattr(locals().get("args"), "recovery", False)
+            exc.code, exc.message, getattr(locals().get("args"), "recovery", False), meta["command"]
         )
         return int(meta["exit_code"])
     except (json.JSONDecodeError, OSError, UnicodeError, yaml.YAMLError, SchemaError) as exc:
         meta["error_code"] = WORKSPACE_INVALID
         message = getattr(exc, "problem", None) or str(exc)
         meta["exit_code"] = _report_cli_error(
-            WORKSPACE_INVALID, message, getattr(locals().get("args"), "recovery", False)
+            WORKSPACE_INVALID, message, getattr(locals().get("args"), "recovery", False), meta["command"]
         )
         return int(meta["exit_code"])
     except Exception:

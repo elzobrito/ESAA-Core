@@ -143,6 +143,12 @@ def _file_update_size(item: dict[str, Any]) -> int:
     return 0
 
 
+def minimum_checks(contract: dict[str, Any], task: dict[str, Any]) -> int:
+    kind = "hotfix" if task.get("is_hotfix") else task["task_kind"]
+    gate = contract.get("integrity_rules", {}).get("verification_gate", {})
+    return max(MIN_CHECKS_BY_KIND.get(kind, 1), int(gate.get(f"{kind}_min_checks", 1)))
+
+
 def validate_file_update_resource_limits(
     file_updates: list[dict[str, Any]], policy: dict[str, Any], task: dict[str, Any] | None = None
 ) -> None:
@@ -275,9 +281,11 @@ def validate_agent_output(
     if action == "complete":
         # R8: min de verification.checks por task_kind (hotfix=2).
         kind_key = "hotfix" if task.get("is_hotfix") else task["task_kind"]
-        min_checks = MIN_CHECKS_BY_KIND.get(kind_key, 1)
+        min_checks = minimum_checks(contract, task)
         verification = event.get("verification", {})
         checks = verification.get("checks", [])
+        if any(not check.strip() or check.strip().startswith("Exemplo de verificacao ") for check in checks):
+            raise ESAAError("MISSING_VERIFICATION", "replace sample checks with actual verification results")
         if len(checks) < min_checks:
             raise ESAAError(
                 "MISSING_VERIFICATION",

@@ -8,28 +8,45 @@ from .errors import ESAAError
 from .reject_codes import DEPENDENCY_NOT_DONE, TASK_SUPERSEDED
 
 
-def assert_claim_admissible(tasks: list[dict[str, Any]], task: dict[str, Any]) -> None:
-    """AUD-O0-010 (GOV-02): claim so e admitido com dependencias done e sem superseded_by.
+def claim_requirements(statuses: dict[str, str], task: dict[str, Any]) -> list[dict[str, Any]]:
+    """Single admission rule for discovery, dispatch and submission."""
+    items = []
+    for replacement in task.get("superseded_by") or []:
+        items.append(
+            dict(
+                key="superseded_by",
+                task_id=replacement,
+                state="unmet",
+                observed="superseded",
+                code=TASK_SUPERSEDED,
+                source="roadmap",
+            )
+        )
+    for dep in task.get("depends_on") or []:
+        status = statuses.get(dep, "unknown")
+        items.append(
+            dict(
+                key="dependency",
+                task_id=dep,
+                observed=status,
+                source="roadmap",
+                state="met" if status == "done" else "unmet",
+                code=None if status == "done" else DEPENDENCY_NOT_DONE,
+            )
+        )
+    return items
 
-    Aplicado na admissao (antes do append), nunca no replay: claims historicos
-    aceitos por runtimes anteriores continuam reprojetando sem alteracao.
-    Usa o mesmo criterio de `list_eligible_tasks`: dependencia desconhecida
-    conta como pendente. Rejeicao nao penaliza o contador de tentativas, pois
-    a tarefa apenas ainda nao esta elegivel.
-    """
-    superseded_by = [str(item) for item in task.get("superseded_by", []) or []]
+
+def assert_claim_admissible(tasks: list[dict[str, Any]], task: dict[str, Any]) -> None:
+    checks = claim_requirements({t["task_id"]: t["status"] for t in tasks}, task)
+    superseded_by = [r["task_id"] for r in checks if r["code"] == TASK_SUPERSEDED]
     if superseded_by:
         raise ESAAError(
             TASK_SUPERSEDED,
             f"task {task['task_id']} is superseded by: {', '.join(sorted(superseded_by))}",
             penalizes_counter=False,
         )
-    status_by_id = {item["task_id"]: item.get("status") for item in tasks}
-    pending = [
-        f"{dep}={status_by_id.get(dep, 'unknown')}"
-        for dep in task.get("depends_on", []) or []
-        if status_by_id.get(dep) != "done"
-    ]
+    pending = [f"{r['task_id']}={r['observed']}" for r in checks if r["code"] == DEPENDENCY_NOT_DONE]
     if pending:
         raise ESAAError(
             DEPENDENCY_NOT_DONE,

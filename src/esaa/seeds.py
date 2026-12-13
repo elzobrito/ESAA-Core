@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .claim_admission import claim_requirements
 from .conflicts import conflict_between_sets, normalize_write_set
 from .dispatch import build_minimal_context
 from .plugins import load_active_roadmap_tasks
@@ -355,27 +356,12 @@ def select_task_wave(tasks: list[dict[str, Any]], limit: int = 1) -> list[dict[s
 
 def list_eligible_tasks(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
-    by_id = {t["task_id"]: t for t in tasks}
-
-    out: list[dict[str, Any]] = []
-
-    for task in sorted(tasks, key=lambda t: t["task_id"]):
-
-        if task.get("superseded_by"):
-
-            continue
-
-        if task["status"] != "todo":
-
-            continue
-
-        deps = task.get("depends_on", [])
-
-        if all(by_id.get(d, {}).get("status") == "done" for d in deps):
-
-            out.append(task)
-
-    return out
+    statuses = {t["task_id"]: t["status"] for t in tasks}
+    return [
+        t
+        for t in sorted(tasks, key=lambda item: item["task_id"])
+        if t["status"] == "todo" and all(r["state"] == "met" for r in claim_requirements(statuses, t))
+    ]
 
 
 def parallel_groups(eligible: list[dict[str, Any]]) -> list[list[str]]:

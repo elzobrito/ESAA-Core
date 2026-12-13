@@ -11,7 +11,6 @@ tokens e reduzindo area de erro estrutural.
 from __future__ import annotations
 
 import fnmatch
-import shlex
 from collections.abc import Iterable
 from copy import deepcopy
 from pathlib import Path
@@ -19,6 +18,7 @@ from typing import Any
 
 import yaml
 
+from .claim_admission import claim_requirements
 from .project_profile import project_profile_summary
 from .state_machine import allowed_actions_for, expected_action_for
 
@@ -213,6 +213,7 @@ def build_minimal_context(
     *,
     root: Path | None = None,
     runner: str | None = None,
+    actor: str | None = None,
 ) -> dict[str, Any]:
     """Contexto despachado ao agente — fatiado pela maquina de estado.
 
@@ -231,6 +232,7 @@ def build_minimal_context(
         "status": status,
         "title": task.get("title"),
         "description": task.get("description"),
+        "assigned_to": task.get("assigned_to"),
         "depends_on": task.get("depends_on", []),
         "targets": task.get("targets", []),
         "outputs": task.get("outputs", {"files": []}),
@@ -271,7 +273,7 @@ def build_minimal_context(
         }
 
     if lessons is not None:
-        ctx["lessons"] = filter_lessons(lessons, task, expected)
+        ctx["lessons"] = filter_lessons(lessons, task, expected, actor=actor, runner=runner)
 
     if expected == "complete":
         ctx["dep_interfaces"] = dep_interfaces(roadmap, task)
@@ -308,6 +310,23 @@ def build_minimal_context(
         else:
             ctx.update(_next_action(task, contract, root, runner))
 
+    if root is not None and expected == "claim":
+        requirements = claim_requirements({t["task_id"]: t["status"] for t in roadmap["tasks"]}, task)
+        blocked = any(r["state"] != "met" for r in requirements)
+        if blocked:
+            ctx.update(next_command=None, next_command_argv=None)
+        ctx["admission"] = dict(
+            version=1,
+            action="claim",
+            requirements=requirements,
+            status="blocked" if blocked else "unknown",
+            next_operation=(
+                ("inspect_replacement" if task.get("superseded_by") else "wait_for_dependency")
+                if blocked
+                else "claim"
+            ),
+            argv=ctx.get("next_command_argv"),
+        )
     return ctx
 
 
@@ -357,14 +376,10 @@ def _next_action(
                 }
             }
             return hints
-        argv = ["python", "-m", "esaa", "--root", str(root)]
-        if runner:
-            argv.extend(["--runner", runner])
-        argv.extend([action, task_id, "--actor", actor])
         if status == "in_progress":
-            gate = contract.get("integrity_rules", {}).get("verification_gate", {})
-            kind = "hotfix" if task.get("is_hotfix") else task["task_kind"]
-            minimum = max(2 if kind == "hotfix" else 1, int(gate.get(f"{kind}_min_checks", 1)))
+            from .validator import minimum_checks
+
+            minimum = minimum_checks(contract, task)
             hints.update(
                 minimum_checks=minimum,
                 ready_to_submit=False,
@@ -377,21 +392,17 @@ def _next_action(
                     "next_operation": "verification.run",
                     "prerequisites": task["executable_checks"],
                     "missing_inputs": ["candidate", "verification.execution_id"],
-                    "verification_argv": argv[:-4]
-                    + ["verification", "run", task_id, "--actor", actor, "--candidate", "-"],
+                    "verification_argv": None,
                     "completion_requires": "Use passed execution_id for unchanged candidate; rerun if inputs change.",
                 }
             checks = [f"Exemplo de verificacao {i + 1}" for i in range(minimum)]
-            for check in checks:
-                argv.extend(["--check", check])
             event.update(notes=f"Deterministic complete for {task_id}", verification={"checks": checks})
             for key in ("issue_id", "fixes"):
                 if task.get(key):
                     event[key] = task[key]
             if task.get("outputs", {}).get("files"):
-                argv.extend(["--file-updates", "-"])
                 hints["example_stdin"] = "[]"
-        hints.update(next_command=shlex.join(argv), next_command_argv=argv)
+    hints["example_executable"] = False
     hints["example_envelope"] = {"activity_event": event}
     if "example_stdin" in hints:
         hints["example_envelope"]["file_updates"] = []
@@ -403,7 +414,7 @@ def context_detail(context: dict[str, Any], detail: str, known_schema: str | Non
     from .utils import sha256_hex
 
     result = dict(context)
-    digest = sha256_hex(context["schema_slice"])
+    digest = sha256_hex([context["schema_slice"], context.get("admission", {}).get("contract_sha256")])
     result["schema_sha256"] = digest
     if detail != "full" and known_schema == digest:
         del result["schema_slice"]

@@ -36,7 +36,7 @@ def _validate(context: dict, root: Path) -> None:
     argv = context["next_command_argv"]
     if argv is not None:
         assert shlex.split(context["next_command"]) == argv
-        assert argv[:5] == ["python", "-m", "esaa", "--root", str(root)]
+        assert argv[:5] == [sys.executable, "-m", "esaa", "--root", str(root)]
         for marker in ("...", "…", "<", ">", "TODO"):
             assert marker not in context["next_command"]
             assert all(marker not in arg for arg in argv)
@@ -93,20 +93,17 @@ def test_commands_execute_and_envelopes_validate(workspace: ESAAService, kind: s
         assert context["next_command_argv"] is None
         assert context["example_envelope"]["activity_event"]["action"] == "issue.report"
         return
-    argv = context["next_command_argv"]
-    assert "--runner" not in argv
-    expected_actor = assignee if status == "in_progress" else f"agent-{'qa' if status == 'review' else kind}"
-    assert argv[argv.index("--actor") + 1] == expected_actor
     if status == "in_progress":
-        # Empty updates are deliberately safe even when an output already exists.
-        path = svc.root / output
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("existing content\n", encoding="utf-8")
+        assert context["next_command_argv"] is None
+        assert not context["example_executable"]
+        assert context["task"]["assigned_to"] == assignee
         assert context["example_stdin"] == "[]"
         assert context["example_envelope"]["file_updates"] == []
+        return
+    argv = context["next_command_argv"]
+    assert "--runner" not in argv
+    assert argv[argv.index("--actor") + 1] == f"agent-{kind}"
     _execute(context, svc.root)
-    if status == "in_progress":
-        assert path.read_text(encoding="utf-8") == "existing content\n"
 
 
 def test_swarm_resolution_and_explicit_runner(workspace: ESAAService, capsys: pytest.CaptureFixture) -> None:
@@ -138,9 +135,9 @@ def test_without_outputs_omits_stdin(workspace: ESAAService) -> None:
     svc.claim_task("T-NO-OUTPUT", "agent-impl")
     context = svc.dispatch_context("T-NO-OUTPUT")
     assert "example_stdin" not in context
-    assert "--file-updates" not in context["next_command_argv"]
+    assert context["next_command_argv"] is None
     _validate(context, svc.root)
-    _execute(context, svc.root)
+    assert not context["ready_to_submit"]
 
 
 def test_hotfix_uses_two_checks_and_links(workspace: ESAAService) -> None:
@@ -158,7 +155,7 @@ def test_hotfix_uses_two_checks_and_links(workspace: ESAAService) -> None:
     assert len(event["verification"]["checks"]) == 2
     assert event["issue_id"] == "ISS-BASE"
     assert event["fixes"] == "T-BASE"
-    _execute(context, svc.root)
+    assert not context["next_command_argv"] and context["minimum_checks"] == 2
 
 
 def test_missing_assignee_never_invents_actor(workspace: ESAAService) -> None:

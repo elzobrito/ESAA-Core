@@ -1,17 +1,17 @@
 # AGENTS.md — ESAA
 
-O ESAA não usa MCP. Use `python -m esaa --root CAMINHO`; pacote `esaa-core`,
+O ESAA não usa MCP. Use `esaa --root CAMINHO`; pacote `esaa-core`,
 módulo `esaa`. O Orchestrator é o único escritor do event store e dos efeitos
 finais. Nunca edite `.roadmap/activity.jsonl` nem suas projeções (`roadmap.json`,
 `issues.json`, `lessons.json`, `project_profile.json`).
 
-Use `eligible` e `state TASK-ID` para consultar; antes de trabalhar, obtenha
-`dispatch-context TASK-ID`. Ele traz boundaries, schema, lessons, comando concreto
-(`next_command` e `next_command_argv`) e `example_envelope`. Adapte os checks às
-verificações reais. `example_stdin`, quando presente, é `[]`: substitua pelo array
-com os artefatos preparados dentro dos outputs e boundaries, pois o exemplo vazio
-não entrega arquivos. Leia as referências necessárias à tarefa, sem varrer todo o
-repositório por causa de padrões de leitura autorizada.
+Consulte `eligible` e `dispatch-context TASK-ID --actor ACTOR`. Só execute
+`next_command_argv` quando `admission.status` for `ready`. Preserve --if-context.
+Consulte requirements e next_operation quando bloqueado. `example_envelope`
+e `example_stdin` ([]) são modelos, nunca evidência. Para concluir ou revisar,
+consulte novamente com `--candidate JSON` e, se exigido, `--authorization ARQUIVO`.
+Envie o mesmo JSON em stdin ao submit. Em conflito releia o contexto.
+Respeite boundaries e leia só as referências necessárias.
 
 Os contratos são autoridade; sua leitura integral e os perfis PARCER só são
 necessários para diagnosticar uma submissão rejeitada:

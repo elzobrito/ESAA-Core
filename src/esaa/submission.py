@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from .claim_admission import assert_claim_admissible
 from .conflicts import conflict_between_sets, explain_conflict, normalize_write_set
+from .context_guard import check_context
 from .edits import resolve_edit_updates
 from .errors import ESAAError
 from .events import build_hotfix_event, build_issue_resolve_event, make_event
@@ -96,6 +97,7 @@ class SubmissionMixin:
         adapter: AgentAdapter
 
         def _policy(self) -> dict[str, Any]: ...
+        def _admit_planned_task_if_needed(self, task_id: str) -> dict[str, Any] | None: ...
         def task_state(self, task_id: str) -> dict[str, Any]: ...
         def _append_events_transactionally(
             self,
@@ -128,31 +130,42 @@ class SubmissionMixin:
         authorization: dict[str, Any] | None = None,
         *,
         include_task: bool = False,
+        if_context: str | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
+        if if_context is not None:
+            original = deepcopy(agent_output)
+
+            from functools import partial
+
+            guard = partial(check_context, self.root, if_context, actor, original)
+        else:
+            guard = None
+        from . import request_receipts as receipts
+
+        agent_output = receipts.keyed(agent_output, request_id)
         if "request_id" not in agent_output:
-            return self._submit_once(agent_output, actor, dry_run, authorization, include_task)
-        import re
-
-        from .request_receipts import find_receipt
-        from .store import _acquire_store_lock, _release_store_lock
-        from .utils import sha256_hex
-
-        output = deepcopy(agent_output)
-        key = output.pop("request_id")
-        if not isinstance(key, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", key):
-            raise ESAAError("SCHEMA_INVALID", "invalid request_id")
-        digest = sha256_hex(output)
-        # Serialize opt-in submissions before replay, then take the normal store
-        # lock during commit. Receipts live in the event, never in a side index.
-        lock = None if dry_run else _acquire_store_lock(self.root / ".roadmap" / "request")
-        try:
-            receipt = find_receipt(self.root, actor, key, digest, output, authorization, self._policy())
+            if guard:
+                guard()
+            return self._submit_once(agent_output, actor, dry_run, authorization, include_task, guard=guard)
+        output, key, digest = receipts.split_request(agent_output)
+        with receipts.request_lock(self.root, key, dry_run):
+            receipt = receipts.find_receipt(
+                self.root, actor, key, digest, output, authorization, self._policy()
+            )
             if receipt is not None:
                 return receipt
-            return self._submit_once(output, actor, dry_run, authorization, include_task, key, digest)
-        finally:
-            if lock is not None:
-                _release_store_lock(lock)
+            if guard:
+                guard()
+            admission = (
+                receipts.admit_claim(self._admit_planned_task_if_needed, output)
+                if include_task and not dry_run and not guard
+                else None
+            )
+            result = self._submit_once(
+                output, actor, dry_run, authorization, include_task, key, digest, guard
+            )
+            return receipts.with_admission(result, admission)
 
     def _submit_once(
         self,
@@ -163,6 +176,7 @@ class SubmissionMixin:
         include_task: bool,
         request_id: str | None = None,
         digest: str | None = None,
+        guard: Any = None,
     ) -> dict[str, Any]:
         replay = load_verified_replay(self.root)
         events = replay.effective_events
@@ -301,7 +315,9 @@ class SubmissionMixin:
                     new_events,
                     base_hash=base_hash,
                     result_task_id=task_id if include_task else None,
-                    precommit=lambda current: revalidate_submission(self.root, current, task, file_updates),
+                    precommit=lambda current: revalidate_submission(
+                        self.root, current, task, file_updates, guard
+                    ),
                     postcommit=lambda: commit_file_plan(self.root, planned_effects, commit_fn=commit_staged),
                     planned_effects=planned_effects,
                 )

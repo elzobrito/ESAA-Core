@@ -9,13 +9,14 @@ from typing import Any
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .adapters import AgentAdapter, MockAgentAdapter
-from .errors import CorruptedStoreError, ESAAError, recovery_hint
+from .errors import CorruptedStoreError, ESAAError
 from .events import make_event
 from .file_effects import recover_file_effects as recover_file_effects_from_events
 from .metrics import compute_metrics
 from .project_profile import project_profile_view
 from .projection_check import REBUILD_HINT, compare_projections
 from .projector import finalize_views, materialize
+from .recovery import legacy_hint
 from .runner_metrics import normalize_runner_metrics
 from .runtime_policy import load_policy, parse_duration
 from .seeds import BASELINE_LESSONS, load_plugin_seeds, seed_tasks
@@ -238,7 +239,7 @@ class ESAAServiceCore:
         except CorruptedStoreError as exc:
             return {
                 "verify_status": "blocked" if exc.code == "BLOCKED_ENVIRONMENT" else "corrupted",
-                "recovery": recovery_hint(exc.code),
+                "recovery": legacy_hint(exc.code),
                 "error_code": exc.code,
                 "error_message": exc.message,
                 "last_event_seq": None,

@@ -128,8 +128,11 @@ def revalidate_submission(
     events: list[dict[str, Any]],
     task: dict[str, Any],
     updates: list[dict[str, Any]],
+    guard: Any = None,
 ) -> None:
     """Enforce the latest attempt budget and resource limits at the commit boundary."""
+    if guard is not None:
+        guard()
     policy = load_policy(root)
     maximum = policy.get("attempt_limits", {}).get("max_attempts_per_task", 3)
     if is_blocked_by_max_attempts(events, task["task_id"], maximum):

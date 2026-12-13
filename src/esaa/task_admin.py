@@ -15,6 +15,7 @@ from .notifications import (
 from .project_profile import project_profile_view
 from .projector import materialize, projection_summary, replay_state, state_tasks
 from .provenance import ENV_RUNNER_ID
+from .request_receipts import creation_receipt, keyed, request_lock, with_admission
 from .runner_inputs import load_runtime_capabilities
 from .runtime_policy import require_operator_runner
 from .seeds import (
@@ -77,25 +78,10 @@ class TaskAdminMixin:
         *,
         executable_checks: list[str] | None = None,
         resource_limits: dict[str, int] | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
         require_operator_runner(self.root, "task create")
-        events = parse_event_store(self.root)
-        roadmap, _, _ = materialize(events)
-        tasks, _ = tasks_with_planned_plugins(self.root, roadmap["tasks"])
-        if any(task["task_id"] == task_id for task in tasks):
-            raise ESAAError("DUPLICATE_TASK", f"task already exists: {task_id}")
-        if resource_limits is not None:
-            from .task_resource_limits import resolve_task_limits
-            from .validator import resource_limits_from_policy
-
-            policy = self._policy()
-            try:
-                resolve_task_limits(
-                    resource_limits_from_policy(policy), policy.get("resource_limit_caps"), resource_limits
-                )
-            except ValueError as exc:
-                raise ESAAError("RESOURCE_LIMIT_INVALID", str(exc)) from exc
-        payload = build_task_create_payload(
+        intent: dict[str, Any] = dict(
             task_id=task_id,
             task_kind=task_kind,
             title=title,
@@ -108,21 +94,46 @@ class TaskAdminMixin:
             acceptance_criteria=acceptance_criteria,
             required_review_mode=required_review_mode,
             supersedes=supersedes,
-            existing_task_ids={task["task_id"] for task in tasks},
             resource_limits=resource_limits,
         )
-        if executable_checks is not None:
-            from .verification_config import validate_check_ids
+        with request_lock(self.root, request_id, dry_run):
+            events = parse_event_store(self.root)
+            receipt, metadata = creation_receipt(events, request_id, intent, executable_checks)
+            if receipt:
+                return receipt
+            roadmap, _, _ = materialize(events)
+            tasks, _ = tasks_with_planned_plugins(self.root, roadmap["tasks"])
+            if any(task["task_id"] == task_id for task in tasks):
+                raise ESAAError("DUPLICATE_TASK", f"task already exists: {task_id}")
+            if resource_limits is not None:
+                from .task_resource_limits import resolve_task_limits
+                from .validator import resource_limits_from_policy
 
-            payload["executable_checks"] = validate_check_ids(executable_checks, events)
-        event = make_event(
-            next_event_seq(events), actor="orchestrator", action="task.create", payload=payload
-        )
-        preview_roadmap, _, _ = materialize(events + [event])
-        self._validate_roadmap_projection_schema(preview_roadmap)
-        result = self._commit_orchestrator_events([event], dry_run=dry_run)
-        result["schema_validated"] = ".roadmap/roadmap.schema.json"
-        return result
+                policy = self._policy()
+                try:
+                    resolve_task_limits(
+                        resource_limits_from_policy(policy),
+                        policy.get("resource_limit_caps"),
+                        resource_limits,
+                    )
+                except ValueError as exc:
+                    raise ESAAError("RESOURCE_LIMIT_INVALID", str(exc)) from exc
+            payload = build_task_create_payload(
+                **intent, existing_task_ids={task["task_id"] for task in tasks}
+            )
+            payload.update(metadata)
+            if executable_checks is not None:
+                from .verification_config import validate_check_ids
+
+                payload["executable_checks"] = validate_check_ids(executable_checks, events)
+            event = make_event(
+                next_event_seq(events), actor="orchestrator", action="task.create", payload=payload
+            )
+            preview_roadmap, _, _ = materialize(events + [event])
+            self._validate_roadmap_projection_schema(preview_roadmap)
+            result = self._commit_orchestrator_events([event], dry_run=dry_run)
+            result["schema_validated"] = ".roadmap/roadmap.schema.json"
+            return result
 
     def release_task(self, task_id: str, *, reason: str, dry_run: bool = False) -> dict[str, Any]:
         from .task_release import release_task
@@ -170,13 +181,23 @@ class TaskAdminMixin:
             "projection_hash_sha256": run["projection_hash_sha256"],
         }
 
-    def dispatch_context(self, task_id: str) -> dict[str, Any]:
+    def dispatch_context(
+        self,
+        task_id: str,
+        *,
+        actor: str | None = None,
+        candidate: dict[str, Any] | None = None,
+        authorization: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         events = parse_event_store(self.root)
         roadmap, issues, lessons = materialize(events)
         project_profile = project_profile_view(events)
         tasks, sources = tasks_with_planned_plugins(self.root, roadmap["tasks"])
         roadmap = {**roadmap, "tasks": tasks}
         task = require_task(roadmap, task_id)
+        from .context_guard import contract_digest
+
+        revision = contract_digest(self.root)
         contract = load_agent_contract(self.root)
         schema = load_agent_result_schema(self.root)
         context = build_minimal_context(
@@ -188,6 +209,7 @@ class TaskAdminMixin:
             issues=issues.get("issues", []),
             project_profile=project_profile,
             root=self.root,
+            actor=actor,
             runner=(os.environ.get(ENV_RUNNER_ID) or "").strip() or None,
         )
         context["last_event_seq"] = roadmap["meta"]["run"]["last_event_seq"]
@@ -195,7 +217,11 @@ class TaskAdminMixin:
         runtime_capabilities = load_runtime_capabilities(self.root)
         if runtime_capabilities:
             context["runtime_capabilities"] = runtime_capabilities
-        return context
+        from .admission import assess
+
+        return assess(
+            self.root, context, task, roadmap, events, contract, actor, candidate, authorization, revision
+        )
 
     def claim_task(
         self,
@@ -205,8 +231,9 @@ class TaskAdminMixin:
         notify_transition: bool | None = None,
         dry_run: bool = False,
         authorization: dict[str, Any] | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
-        admission = None if dry_run else self._admit_planned_task_if_needed(task_id)
+        admission = None if dry_run or request_id is not None else self._admit_planned_task_if_needed(task_id)
         activity_event: dict[str, Any] = {
             "action": "claim",
             "task_id": task_id,
@@ -215,19 +242,13 @@ class TaskAdminMixin:
         if notes:
             activity_event["notes"] = notes
         result = self._submit_command(
-            {"activity_event": activity_event},
+            keyed({"activity_event": activity_event}, request_id),
             actor=actor,
             task_id=task_id,
             dry_run=dry_run,
             authorization=authorization,
         )
-        if admission:
-            result["admission"] = {
-                "action": "task.create",
-                "task_id": task_id,
-                "events_appended": admission["events_appended"],
-            }
-            result["events_appended_total"] = result["events_appended"] + admission["events_appended"]
+        with_admission(result, admission)
         should_notify = notify_transition
         if should_notify is None:
             should_notify = transition_messages_enabled_from_env()
@@ -248,6 +269,7 @@ class TaskAdminMixin:
         dry_run: bool = False,
         execution_id: str | None = None,
         authorization: dict[str, Any] | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
         if not checks:
             raise ESAAError("INVALID_ARGUMENT", "complete requires at least one --check")
@@ -271,7 +293,11 @@ class TaskAdminMixin:
         if file_updates is not None:
             output["file_updates"] = file_updates
         result = self._submit_command(
-            output, actor=actor, task_id=task_id, dry_run=dry_run, authorization=authorization
+            keyed(output, request_id),
+            actor=actor,
+            task_id=task_id,
+            dry_run=dry_run,
+            authorization=authorization,
         )
         should_notify = notify_transition
         if should_notify is None:
@@ -291,6 +317,7 @@ class TaskAdminMixin:
         notify_transition: bool | None = None,
         dry_run: bool = False,
         authorization: dict[str, Any] | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
         previous_status = self.task_state(task_id)["task"]["status"]
         activity_event = {
@@ -303,7 +330,7 @@ class TaskAdminMixin:
         if review_mode:
             activity_event["review_mode"] = review_mode
         result = self._submit_command(
-            {"activity_event": activity_event},
+            keyed({"activity_event": activity_event}, request_id),
             actor=actor,
             task_id=task_id,
             dry_run=dry_run,

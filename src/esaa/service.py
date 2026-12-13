@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 from .actor_admin import ActorAdminMixin
 from .events import (
     build_hotfix_event,
@@ -45,7 +48,27 @@ class ESAAService(
     ProjectProfileMixin,
     ESAAServiceCore,
 ):
-    pass
+    def write_once(self, method: str, request_id: str, **kwargs: Any) -> dict[str, Any]:
+        """Apply one named service write with a stable key. Supply method arguments by name."""
+        from inspect import signature
+
+        from .errors import ESAAError
+        from .write_requests import SERVICE_WRITES, execute_once
+
+        command = SERVICE_WRITES.get(method)
+        if method == "decide_lesson" and kwargs.get("decision") in ("approve", "reject"):
+            command = "lesson " + kwargs["decision"]
+        if not command:
+            raise ESAAError("INVALID_ARGUMENT", "Unsupported write_once method")
+        writer: Callable[..., dict[str, Any]] = getattr(self, method)
+        bound = signature(writer).bind(**kwargs)
+        bound.apply_defaults()
+        if bound.arguments.get("dry_run") or bound.arguments.get("write_views") is False:
+            return writer(**kwargs)
+        result = execute_once(self.root, command, request_id, dict(bound.arguments), lambda: writer(**kwargs))
+        if command == "verification run" and result.get("status") == "already_committed":
+            return self.verification_result(result["run_id"])
+        return result
 
 
 __all__ = [

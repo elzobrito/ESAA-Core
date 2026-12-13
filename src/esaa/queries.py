@@ -164,60 +164,13 @@ def format_query(result: dict[str, Any], output_format: str) -> str:
 
 
 def resume(root: Path, actor: str, task_id: str | None = None, candidate: Any = None) -> dict[str, Any]:
-    from .verification_gate import validate_evidence
-    from .verification_results import find_result
+    from .continuity import reconstruct
 
     events = _events(root)
-    rows = []
-    for t in materialize(events)[0]["tasks"]:
-        tid = t["task_id"]
-        if t.get("assigned_to") != actor or (
-            tid != task_id if task_id else t["status"] not in {"in_progress", "review"}
-        ):
-            continue
-        history = [
-            e
-            for e in events
-            if e["payload"].get("task_id") == tid
-            and e["action"] in {"claim", "complete", "review", "verification.run"}
-        ]
-        last = history[-1]
-        runs = []
-        for event in reversed(history):
-            if event["action"] in ("claim", "review"):
-                break
-            if event["action"] == "verification.run":
-                run = find_result(root, events, event["payload"]["run_id"])
-                runs.append(dict(execution_id=run["run_id"], status=run["status"]))
-        pending = t["status"] == "in_progress"
-        gated = bool(t.get("executable_checks"))
-        valid = False
-        if (
-            pending
-            and gated
-            and candidate
-            and task_id == tid
-            and candidate.get("activity_event", {}).get("task_id") == tid
-        ):
-            valid = validate_evidence(root, events, actor, candidate) is not None
-        operation = (
-            ("complete" if valid or not gated else "verification.run")
-            if pending
-            else ("await_review" if t["status"] == "review" else None)
-        )
-        rows.append(
-            dict(
-                task_id=tid,
-                status=t["status"],
-                assigned_to=actor,
-                last_action=last["action"],
-                last_action_seq=last["event_seq"],
-                recorded_runs=runs,
-                candidate_verified=valid,
-                next_operation=operation,
-            )
-        )
-    return dict(last_event_seq=events[-1]["event_seq"] if events else 0, tasks=rows)
+    result = reconstruct(root, events, actor, task_id, candidate)
+    if result["tasks"] and _events(root) != events:
+        raise ESAAError("STALE_STATE_SEQ", "History changed during resume. Repeat the read.")
+    return result
 
 
 def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:

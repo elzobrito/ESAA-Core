@@ -26,14 +26,16 @@ from .plugins import (
     validate_plugin,
 )
 from .queries import list_activity, list_tasks
+from .recovery import catalogue
 from .reject_codes import INPUT_INVALID
 from .runner_inputs import register_commands_input, show_commands_input, validate_commands_input
 from .scenarios import run_hotfix_trace
 from .service import ESAAService
 from .snapshot import compact_event_store, create_snapshot
-from .status import status_command
+from .status import build_status, status_command
 from .store_runtime import init_hash_chain, parse_event_store, verify_hash_chain
 from .vocabulary import vocabulary_payload
+from .write_requests import RESERVED_WRITES, execute_once
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,14 @@ def cli_resource_limits(args: Any) -> dict[str, int] | None:
     return {key: value for key, value in values.items() if value is not None} or None
 
 
-def read_json_arg(path_arg: str) -> object:
+@dataclass(frozen=True)
+class _Parsed:
+    value: object
+
+
+def read_json_arg(path_arg: str | _Parsed) -> object:
+    if isinstance(path_arg, _Parsed):
+        return path_arg.value
     try:
         raw = sys.stdin.read() if path_arg == "-" else Path(path_arg).read_text(encoding="utf-8")
         return json.loads(raw)
@@ -92,7 +101,9 @@ def read_file_updates(path_arg: str) -> list[dict[str, str]]:
 
 
 def _require_authorization(args: Any, message: str) -> dict[str, Any]:
-    authorization = read_authorization(getattr(args, "authorization", None))
+    authorization = getattr(args, "_parsed_auth", None) or read_authorization(
+        getattr(args, "authorization", None)
+    )
     if authorization is None:
         raise ESAAError("ACTOR_AUTH_FAILED", message)
     return authorization
@@ -144,18 +155,34 @@ def _handle_submit(ctx: CliContext) -> dict[str, Any]:
     return ctx.service.submit(
         agent_output,
         actor=args.actor,
+        request_id=args.request_id,
         dry_run=args.dry_run,
+        if_context=args.if_context,
         authorization=read_authorization(getattr(args, "authorization", None)),
     )
 
 
 def _handle_claim(ctx: CliContext) -> dict[str, Any]:
     args = ctx.args
+    if args.if_context is not None:
+        event = {"action": "claim", "task_id": args.task_id, "prior_status": "todo"}
+        if args.notes:
+            event["notes"] = args.notes
+        return ctx.service.submit(
+            {"activity_event": event},
+            actor=args.actor,
+            request_id=args.request_id,
+            dry_run=args.dry_run,
+            authorization=read_authorization(args.authorization),
+            include_task=not args.dry_run,
+            if_context=args.if_context,
+        )
     return ctx.service.claim_task(
         args.task_id,
         actor=args.actor,
         notes=args.notes,
         notify_transition=args.notify_transition,
+        request_id=args.request_id,
         dry_run=args.dry_run,
         authorization=read_authorization(getattr(args, "authorization", None)),
     )
@@ -174,6 +201,7 @@ def _handle_complete(ctx: CliContext) -> dict[str, Any]:
         issue_id=args.issue_id,
         fixes=args.fixes,
         notify_transition=args.notify_transition,
+        request_id=args.request_id,
         dry_run=args.dry_run,
         authorization=read_authorization(getattr(args, "authorization", None)),
     )
@@ -189,6 +217,7 @@ def _handle_review(ctx: CliContext) -> dict[str, Any]:
         review_mode=args.review_mode,
         notify_completion=args.notify_completion,
         notify_transition=args.notify_transition,
+        request_id=args.request_id,
         dry_run=args.dry_run,
         authorization=read_authorization(getattr(args, "authorization", None)),
     )
@@ -302,6 +331,7 @@ def _handle_task_create(ctx: CliContext) -> dict[str, Any]:
         required_review_mode=args.required_review_mode,
         supersedes=args.supersedes,
         executable_checks=args.executable_checks,
+        request_id=args.request_id,
         dry_run=args.dry_run,
     )
 
@@ -482,7 +512,24 @@ def _handle_snapshot(ctx: CliContext) -> dict[str, Any]:
 def _dispatch_context(ctx: CliContext) -> dict[str, Any]:
     from .dispatch import context_detail
 
-    data = ctx.service.dispatch_context(ctx.args.task_id)
+    args = ctx.args
+    candidate = read_json_arg(args.candidate) if args.candidate else None
+    if candidate is not None and not isinstance(candidate, dict):
+        raise ESAAError(INPUT_INVALID, "candidate must be an agent.result object")
+    if args.candidate and candidate is None:
+        raise ESAAError(INPUT_INVALID, "expected JSON object")
+    data = ctx.service.dispatch_context(
+        args.task_id,
+        actor=args.actor,
+        candidate=candidate,
+        authorization=read_authorization(args.authorization) if args.authorization else None,
+    )
+    if args.authorization and data.get("next_command_argv"):
+        import shlex
+
+        if args.authorization != "-":
+            data["next_command_argv"].extend(["--authorization", str(Path(args.authorization).absolute())])
+        data["next_command"] = shlex.join(data["next_command_argv"])
     return context_detail(data, ctx.args.detail, ctx.args.known_schema) if ctx.args.detail else data
 
 
@@ -615,6 +662,7 @@ def _review_context(ctx: CliContext) -> dict[str, Any]:
 
 
 CLI_HANDLERS: dict[tuple[str, ...], HandlerFn] = {
+    ("recovery",): lambda ctx: catalogue(ctx.args.code),
     ("review-context",): _review_context,
     ("task", "lint"): _task_lint,
     ("resume",): _resume,
@@ -668,7 +716,11 @@ CLI_HANDLERS: dict[tuple[str, ...], HandlerFn] = {
     ("chain", "init"): lambda ctx: init_hash_chain(ctx.root, force=ctx.args.force),
     ("chain", "verify"): lambda ctx: verify_hash_chain(ctx.root),
     ("store", "repair"): _handle_store_repair,
-    ("status",): lambda ctx: status_command(ctx.root, ctx.args.format),
+    ("status",): lambda ctx: (
+        build_status(ctx.root)
+        if ctx.args.recovery and ctx.args.format == "json"
+        else status_command(ctx.root, ctx.args.format)
+    ),
     ("eligible",): lambda ctx: ctx.service.eligible(),
     ("metrics",): lambda ctx: ctx.service.metrics(),
     ("input", "binary"): _handle_input_binary,
@@ -761,11 +813,68 @@ def command_path(args: Any) -> tuple[str, ...]:
     return tuple(parts)
 
 
+def _reserved(ctx: CliContext, command: str, handler: HandlerFn) -> dict[str, Any]:
+    from copy import copy
+    from hashlib import sha256
+
+    from .plugins import _find_plugin_ref, _resolve_workspace_file
+
+    args = copy(ctx.args)
+    intent = {
+        k: v
+        for k, v in vars(args).items()
+        if k not in {"request_id", "root", "runner", "recovery", "dry_run", "llm_token", "format"}
+    }
+    # Hash and consume the same parsed object, including stdin.
+    for field in ("config", "candidate", "pin", "answers", "file"):
+        source = getattr(args, field, None)
+        if source:
+            value = read_json_arg(source)
+            intent[field] = value
+            setattr(args, field, _Parsed(value))
+    if command == "onboard" and not args.answers:
+        raise ESAAError(INPUT_INVALID, "keyed onboard requires --answers")
+    if command in {"actor bootstrap", "actor register", "actor bind-alias"}:
+        auth = _require_authorization(args, "signed authorization required")
+        intent["authorization"] = auth
+        args._parsed_auth = auth
+    if command in {"plugin install", "plugin update"}:
+        _, _, plugin = _find_plugin_ref(ctx.root, args.plugin_ref)
+        intent["plugin_sha256"] = plugin["content_hash"]
+    if command == "input commands register":
+        intent["source_sha256"] = sha256(Path(args.path).read_bytes()).hexdigest()
+    if command == "roadmap activate" and args.input_path:
+        source_path, _ = _resolve_workspace_file(ctx.root, args.input_path, "input")
+        intent["source_sha256"] = sha256(source_path.read_bytes()).hexdigest()
+
+    def invoke() -> dict[str, Any]:
+        result = handler(CliContext(ctx.root, ctx.service, args))
+        if not isinstance(result, dict):
+            raise ESAAError("REQUEST_IN_DOUBT", "Write returned no structured result")
+        return result
+
+    response = execute_once(ctx.root, command, args.request_id, intent, invoke)
+    if response.get("status") == "already_committed" and command == "verification run":
+        # Re-read the recorded content and logs. Preserve both result digest and exit status.
+        return ctx.service.verification_result(response["run_id"])
+    return response
+
+
 def dispatch_cli(ctx: CliContext) -> dict[str, Any] | int:
     path = command_path(ctx.args)
     handler = CLI_HANDLERS.get(path)
     if handler is None:
         raise ESAAError("UNKNOWN_COMMAND", f"unknown command: {' '.join(path)}")
+    if getattr(ctx.args, "if_context", None) is not None and path not in {("claim",), ("submit",)}:
+        raise ESAAError(INPUT_INVALID, "--if-context requires claim or submit")
+    command = " ".join(path)
+    if (
+        command in RESERVED_WRITES
+        and getattr(ctx.args, "request_id", None) is not None
+        and not getattr(ctx.args, "dry_run", False)
+        and not getattr(ctx.args, "no_write", False)
+    ):
+        return _reserved(ctx, command, handler)
     result = handler(ctx)
     if (
         not getattr(ctx.args, "include_context", False)
