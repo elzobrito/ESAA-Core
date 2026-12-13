@@ -1,5 +1,12 @@
 # Unreleased
 
+## 0.5.0b35
+
+- Add capabilities, doctor, resume, task lint and review-context for agent workflows.
+- Require an explicit review decision. Dispatch no longer suggests approval and identifies executable verification prerequisites.
+- Support cached schema slices, optional inline transition context and structured recovery hints. Missing trust configuration reports blocked and still fails verification.
+- Accept optional request_id on submit to recognize repeated agent intents. A receipt confirms the event only. Inspect file effects separately after an interruption.
+
 - Complete partial `ESAA_LOG` writes under the log file lock. Retry interrupted writes, stop if a write makes no progress, and attempt to restore the previous end of the file after an I/O error. Logging failures stay silent and preserve the command exit code.
 
 ## 0.5.0b34

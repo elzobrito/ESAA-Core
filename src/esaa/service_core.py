@@ -9,7 +9,7 @@ from typing import Any
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .adapters import AgentAdapter, MockAgentAdapter
-from .errors import CorruptedStoreError, ESAAError
+from .errors import CorruptedStoreError, ESAAError, recovery_hint
 from .events import make_event
 from .file_effects import recover_file_effects as recover_file_effects_from_events
 from .metrics import compute_metrics
@@ -237,7 +237,8 @@ class ESAAServiceCore:
                 projected_profile = replay.project_profile
         except CorruptedStoreError as exc:
             return {
-                "verify_status": "corrupted",
+                "verify_status": "blocked" if exc.code == "BLOCKED_ENVIRONMENT" else "corrupted",
+                "recovery": recovery_hint(exc.code),
                 "error_code": exc.code,
                 "error_message": exc.message,
                 "last_event_seq": None,

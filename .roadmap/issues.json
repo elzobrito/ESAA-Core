@@ -4,10 +4,76 @@
     "esaa_version": "0.4.x",
     "generated_by": "esaa.project",
     "source_event_store": ".roadmap/activity.jsonl",
-    "last_event_seq": 2534,
-    "updated_at": "2026-11-18T17:10:31Z"
+    "last_event_seq": 2652,
+    "updated_at": "2026-12-13T00:42:33Z"
   },
   "issues": [
+    {
+      "issue_id": "ISS-AGENT-LINT",
+      "status": "resolved",
+      "severity": "low",
+      "title": "Regularizar imports e fixtures das entregas ESAA-AGENT 01–11",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "Ruff aponta 31 ocorrências I001, F401 e F811 nos testes e três módulos. Preservar fixtures e comportamento, validar Ruff e regressão.",
+        "repro_steps": [
+          "ruff check src/esaa/service_core.py src/esaa/submission.py src/esaa/task_creation.py tests/test_agent_01.py tests/test_agent_02.py tests/test_agent_03.py tests/test_agent_04.py tests/test_agent_05.py tests/test_agent_06.py tests/test_agent_07.py tests/test_agent_08.py tests/test_agent_09.py tests/test_agent_10.py tests/test_agent_11.py"
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-AGENT-LINT",
+        "review_task_id": "HF-ISS-AGENT-LINT",
+        "checks": [
+          "Ruff check src/esaa e testes do lote sem erros, pytest 01–12 passou.",
+          "unit",
+          "regression"
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "ESAA-AGENT-11",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-AGENT-LINT"
+      },
+      "timeline": {
+        "created_event_seq": 2624,
+        "resolved_event_seq": 2630
+      }
+    },
+    {
+      "issue_id": "ISS-AGENT-TRUST",
+      "status": "resolved",
+      "severity": "low",
+      "title": "Alinhar teste de perda da raiz ao diagnóstico blocked",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "test_project_rollback_and_config_loss_cannot_restore_legacy unset ainda exige corrupted para BLOCKED_ENVIRONMENT. Manter falha fechada e pin intacto.",
+        "repro_steps": [
+          "python -m pytest tests/test_closeout_trust.py"
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-AGENT-TRUST",
+        "review_task_id": "HF-ISS-AGENT-TRUST",
+        "checks": [
+          "41 testes passaram: trust_rollback, closeout_trust, canonical_identity. Bloqueio e pin preservados.",
+          "unit",
+          "regression"
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "ESAA-AGENT-04",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-AGENT-TRUST"
+      },
+      "timeline": {
+        "created_event_seq": 2633,
+        "resolved_event_seq": 2640
+      }
+    },
     {
       "issue_id": "ISS-AUD-O1-070-RESOURCE-LIMIT",
       "status": "resolved",
@@ -37,7 +103,7 @@
     },
     {
       "issue_id": "ISS-AUD-O2-040-SCOPE-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "medium",
       "title": "Snapshot incremental exige integração em consumidores fora dos outputs",
       "baseline_id": null,
@@ -48,7 +114,9 @@
           "Confrontar entrega5 do dispatch-context AUD-O2-040 com service_core.project/verify, execution.build_eligibility e status.build_status. Pré-flight readonly identificou três arquivos necessários."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-040",
         "fixes_task_id": null,
@@ -56,12 +124,12 @@
       },
       "timeline": {
         "created_event_seq": 2187,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2547
       }
     },
     {
       "issue_id": "ISS-AUD-O2-050-HISTORICAL-RUNNER-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "medium",
       "title": "Fixtures b1 a b5 nao registram runner embora usem schema_version corrente",
       "baseline_id": null,
@@ -72,7 +140,9 @@
           "Executar validate_event_for_append(upcast_event(event)) sobre as 25 fixtures; inventario completo em /tmp/esaa-onda2/050-historical-schema-inventory.json. Somente b1-b5 falham por runner ausente."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-050",
         "fixes_task_id": null,
@@ -80,12 +150,12 @@
       },
       "timeline": {
         "created_event_seq": 2211,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2548
       }
     },
     {
       "issue_id": "ISS-AUD-O2-050-SCOPE-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "medium",
       "title": "Validação antes de efeitos e upcasting seguro exigem cinco arquivos adicionais",
       "baseline_id": null,
@@ -96,7 +166,9 @@
           "Inspecionar service_core.init linhas177-185, submission.submit linhas190-210, file_effects.stage_and_compute, activity_admin.apply_activity_clear e projector._apply_event; comparar entregas3-5 e ADR008."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-050",
         "fixes_task_id": null,
@@ -104,12 +176,12 @@
       },
       "timeline": {
         "created_event_seq": 2190,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2549
       }
     },
     {
       "issue_id": "ISS-AUD-O2-050-TEST-SCOPE-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "medium",
       "title": "Tres helpers de teste precisam produzir eventos correntes validos",
       "baseline_id": null,
@@ -120,7 +192,9 @@
           "No candidato privado 050, executar pytest nos tres arquivos e observar EVENT_SCHEMA_INVALID nos cinco casos; conferir normalize_runner_metrics e o envelope de oito campos da tarefa."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-050",
         "fixes_task_id": null,
@@ -128,12 +202,12 @@
       },
       "timeline": {
         "created_event_seq": 2208,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2550
       }
     },
     {
       "issue_id": "ISS-AUD-O2-050-VERIFICATION-SCOPE-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "medium",
       "title": "Sexto caminho de persistência exige dois arquivos de verificação",
       "baseline_id": null,
@@ -144,7 +218,9 @@
           "Consultar callers de stage_and_compute/save_logs em src/esaa e comparar verification_service.py com verification_results.save_logs; inventário confirmou trust_root.prepare_activation somente após gate no store, sem outros writers anteriores."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-050",
         "fixes_task_id": null,
@@ -152,12 +228,12 @@
       },
       "timeline": {
         "created_event_seq": 2205,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2551
       }
     },
     {
       "issue_id": "ISS-AUD-O2-090-EDITORIAL-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "low",
       "title": "Referência editorial literal remanescente no guia de backup",
       "baseline_id": null,
@@ -168,20 +244,28 @@
           "Executar rg -n -F \"{code(\" docs/operations/artifact-backup.md e conferir a nota residual na review de runner grok, evento2171."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-AUD-O2-090-EDITORIAL-20261112",
+        "review_task_id": "HF-ISS-AUD-O2-090-EDITORIAL-20261112",
+        "checks": [
+          "O link Markdown relativo resolve para src/esaa/file_effects.py, onde a definição de recover_file_effects foi confirmada.",
+          "O candidato remove a expressão literal {code(...)} e preserva todo o texto restante do guia."
+        ]
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-090",
         "fixes_task_id": null,
-        "hotfix_task_id": null
+        "hotfix_task_id": "HF-ISS-AUD-O2-090-EDITORIAL-20261112"
       },
       "timeline": {
         "created_event_seq": 2193,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2541
       }
     },
     {
       "issue_id": "ISS-AUD-O2-110-PRECONDITIONS-20261112",
-      "status": "open",
+      "status": "resolved",
       "severity": "medium",
       "title": "Ativação de identidade aguarda pré-condições e execução do proprietário",
       "baseline_id": null,
@@ -192,7 +276,9 @@
           "Consultar os três status em issues.json ou issue list e comparar com as pré-condições de dispatch-context AUD-O2-110; snapshot /tmp/esaa-onda2/AUD-O2-110-preconditions.json."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "AUD-O2-110",
         "fixes_task_id": null,
@@ -200,7 +286,7 @@
       },
       "timeline": {
         "created_event_seq": 2168,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2552
       }
     },
     {
@@ -398,6 +484,39 @@
       }
     },
     {
+      "issue_id": "ISS-B35-REQUEST",
+      "status": "resolved",
+      "severity": "low",
+      "title": "Extrair consulta de recibos e registrar REQUEST_CONFLICT",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "submission.py com 515 linhas e REQUEST_CONFLICT ausente do inventário. Corrigir sem alterar testes.",
+        "repro_steps": [
+          "python -m pytest tests/test_reject_codes_inventory.py tests/test_service_decomposition.py"
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-B35-REQUEST",
+        "review_task_id": "HF-ISS-B35-REQUEST",
+        "checks": [
+          "13 testes passaram em candidato: idempotência, inventário e decomposição. Ruff aprovado.",
+          "unit",
+          "regression"
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "ESAA-AGENT-09",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-B35-REQUEST"
+      },
+      "timeline": {
+        "created_event_seq": 2643,
+        "resolved_event_seq": 2649
+      }
+    },
+    {
       "issue_id": "ISS-CI-WINDOWS-20261112",
       "status": "resolved",
       "severity": "medium",
@@ -495,7 +614,7 @@
     },
     {
       "issue_id": "ISS-CORE-BINARY-RESOURCE-CONTRACT-20261102",
-      "status": "open",
+      "status": "resolved",
       "severity": "high",
       "title": "Entrega binária exige evolução de contrato e limite superior explícito",
       "baseline_id": null,
@@ -507,7 +626,9 @@
           "Inspecionar agent_result.schema.json file_updates, validator.py DEFAULT_RESOURCE_LIMITS e bootstrap.py."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "CORE-BINARY-FILE-EFFECTS-20261102",
         "fixes_task_id": null,
@@ -515,7 +636,7 @@
       },
       "timeline": {
         "created_event_seq": 1532,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2553
       }
     },
     {
@@ -736,7 +857,7 @@
     },
     {
       "issue_id": "ISS-ESAA-CLOSE-INDEPENDENT-REVIEW-20261026",
-      "status": "open",
+      "status": "resolved",
       "severity": "high",
       "title": "Fechamento bloqueado por avaliação automática e persistência do scanner",
       "baseline_id": null,
@@ -747,7 +868,9 @@
           "Consultar relatório EVID e scan cfe966df-2ad4-4d14-9f2d-c7354bf49a6d; observar rejeição automática do auditor e erro Scan output parent must not be group- or world-writable without the sticky bit."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "ESAA-CLOSE-20261026-SCAN",
         "fixes_task_id": null,
@@ -755,7 +878,7 @@
       },
       "timeline": {
         "created_event_seq": 1434,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2554
       }
     },
     {
@@ -1179,7 +1302,7 @@
     },
     {
       "issue_id": "ISSUE-ESAA-ACTOR-SECURITY-SCAN-STORAGE-001",
-      "status": "open",
+      "status": "resolved",
       "severity": "high",
       "title": "BLOCKED_STORAGE persiste no scan original; diff atual não coberto",
       "baseline_id": null,
@@ -1193,7 +1316,9 @@
           "Intervenção de proprietário necessária em caminho externo específico; atualizar snapshot apenas por mecanismo oficial disponível e revalidar coverage antes de QA004"
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "ESAA-CORE-ACTOR-REGISTRATION-001",
         "fixes_task_id": null,
@@ -1201,12 +1326,12 @@
       },
       "timeline": {
         "created_event_seq": 877,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2555
       }
     },
     {
       "issue_id": "ISSUE-ESAA-CORE-ACTOR-BOOTSTRAP-AUTHORITY-001",
-      "status": "open",
+      "status": "resolved",
       "severity": "high",
       "title": "Autoridade bootstrap autenticável ausente: parada antes da implementação",
       "baseline_id": null,
@@ -1218,7 +1343,9 @@
           "Inspecionar src/esaa/cli.py, provenance.py, runtime_policy.py resolve_role, submission.py e projector.py _apply_review; confrontar docs/security/threat-model.md."
         ]
       },
-      "resolution": null,
+      "resolution": {
+        "status": "resolved_by_command"
+      },
       "links": {
         "reported_by_task_id": "ESAA-CORE-ACTOR-REGISTRATION-001",
         "fixes_task_id": null,
@@ -1226,7 +1353,7 @@
       },
       "timeline": {
         "created_event_seq": 842,
-        "resolved_event_seq": null
+        "resolved_event_seq": 2556
       }
     },
     {
@@ -1277,20 +1404,6 @@
     }
   ],
   "indexes": {
-    "open_by_baseline": {
-      "unknown": [
-        "ISS-AUD-O2-040-SCOPE-20261112",
-        "ISS-AUD-O2-050-HISTORICAL-RUNNER-20261112",
-        "ISS-AUD-O2-050-SCOPE-20261112",
-        "ISS-AUD-O2-050-TEST-SCOPE-20261112",
-        "ISS-AUD-O2-050-VERIFICATION-SCOPE-20261112",
-        "ISS-AUD-O2-090-EDITORIAL-20261112",
-        "ISS-AUD-O2-110-PRECONDITIONS-20261112",
-        "ISS-CORE-BINARY-RESOURCE-CONTRACT-20261102",
-        "ISS-ESAA-CLOSE-INDEPENDENT-REVIEW-20261026",
-        "ISSUE-ESAA-ACTOR-SECURITY-SCAN-STORAGE-001",
-        "ISSUE-ESAA-CORE-ACTOR-BOOTSTRAP-AUTHORITY-001"
-      ]
-    }
+    "open_by_baseline": {}
   }
 }

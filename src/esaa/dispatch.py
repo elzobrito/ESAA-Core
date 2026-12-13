@@ -295,7 +295,18 @@ def build_minimal_context(
     }
 
     if root is not None:
-        ctx.update(_next_action(task, contract, root, runner))
+        if status == "review":
+            choices = schema["properties"]["activity_event"]["properties"]["decision"]["enum"]
+            ctx.update(
+                next_command=None,
+                next_command_argv=None,
+                decision_required=True,
+                allowed_decisions=choices,
+                reviewer_candidate=_dispatch_actor(root, "qa"),
+                required_review_mode=task.get("required_review_mode"),
+            )
+        else:
+            ctx.update(_next_action(task, contract, root, runner))
 
     return ctx
 
@@ -354,6 +365,22 @@ def _next_action(
             gate = contract.get("integrity_rules", {}).get("verification_gate", {})
             kind = "hotfix" if task.get("is_hotfix") else task["task_kind"]
             minimum = max(2 if kind == "hotfix" else 1, int(gate.get(f"{kind}_min_checks", 1)))
+            hints.update(
+                minimum_checks=minimum,
+                ready_to_submit=False,
+                next_operation="complete",
+                missing_inputs=["verification.checks"],
+            )
+            if task.get("executable_checks"):
+                return {
+                    **hints,
+                    "next_operation": "verification.run",
+                    "prerequisites": task["executable_checks"],
+                    "missing_inputs": ["candidate", "verification.execution_id"],
+                    "verification_argv": argv[:-4]
+                    + ["verification", "run", task_id, "--actor", actor, "--candidate", "-"],
+                    "completion_requires": "Use passed execution_id for unchanged candidate; rerun if inputs change.",
+                }
             checks = [f"Exemplo de verificacao {i + 1}" for i in range(minimum)]
             for check in checks:
                 argv.extend(["--check", check])
@@ -364,14 +391,28 @@ def _next_action(
             if task.get("outputs", {}).get("files"):
                 argv.extend(["--file-updates", "-"])
                 hints["example_stdin"] = "[]"
-        elif status == "review":
-            argv.extend(["--decision", "approve"])
-            event.update(decision="approve", tasks=[task_id])
-            if task.get("required_review_mode"):
-                argv.extend(["--review-mode", task["required_review_mode"]])
-                event["review_mode"] = task["required_review_mode"]
         hints.update(next_command=shlex.join(argv), next_command_argv=argv)
     hints["example_envelope"] = {"activity_event": event}
     if "example_stdin" in hints:
         hints["example_envelope"]["file_updates"] = []
     return hints
+
+
+def context_detail(context: dict[str, Any], detail: str, known_schema: str | None = None) -> dict[str, Any]:
+    """Only a client explicitly confirming the current slice may omit it."""
+    from .utils import sha256_hex
+
+    result = dict(context)
+    digest = sha256_hex(context["schema_slice"])
+    result["schema_sha256"] = digest
+    if detail != "full" and known_schema == digest:
+        del result["schema_slice"]
+    if detail in ("minimal", "operational"):
+        result.pop("runtime_capabilities", None)
+        result.pop("next_command", None)
+    if detail == "minimal":
+        for key in ("example_envelope", "example_stdin"):
+            result.pop(key, None)
+    if detail == "diagnostic":
+        result["response_fields"] = sorted(context)
+    return result

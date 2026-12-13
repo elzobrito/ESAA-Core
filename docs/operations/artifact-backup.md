@@ -169,7 +169,7 @@ PYTHONPATH=src python -B -m esaa --root "$ESAA_RESTORE" --runner human-terminal 
 PYTHONPATH=src python -B -m esaa --root "$ESAA_RESTORE" verify
 ```
 
-Use o identificador do runner real: o ensaio desta entrega usou `--runner codex`. `verify=ok` trata da integridade/projeção e não comprova sozinho a disponibilidade dos artifacts; a inspeção de `errors` no recover continua necessária. Recuperação restaura o último efeito registrado por destino, não todos os estados intermediários ({code('src/esaa/file_effects.py','recover_file_effects')}). Para históricos completos, retenha toda a árvore de artifacts e as gerações adequadas.
+Use o identificador do runner real: o ensaio desta entrega usou `--runner codex`. `verify=ok` trata da integridade/projeção e não comprova sozinho a disponibilidade dos artifacts; a inspeção de `errors` no recover continua necessária. Recuperação restaura o último efeito registrado por destino, não todos os estados intermediários ([`recover_file_effects`](../../src/esaa/file_effects.py)). Para históricos completos, retenha toda a árvore de artifacts e as gerações adequadas.
 
 ## 6. Perda definitiva
 

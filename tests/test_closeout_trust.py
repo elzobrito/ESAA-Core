@@ -57,8 +57,12 @@ def test_project_rollback_and_config_loss_cannot_restore_legacy(tmp_path, repo_r
     else:
         monkeypatch.setenv(ENV_TRUST_ROOT, str(tmp_path.parent / "unbound-owner-root"))
     result = svc.verify()
-    assert result["verify_status"] == "corrupted"
-    assert result["error_code"] in {"BLOCKED_ENVIRONMENT", "TRUST_MISMATCH"}
+    if loss == "unset":
+        assert result["verify_status"] == "blocked"
+        assert result["error_code"] == "BLOCKED_ENVIRONMENT"
+    else:
+        assert result["verify_status"] == "corrupted"
+        assert result["error_code"] == "TRUST_MISMATCH"
     for dry_run in (True, False):
         with pytest.raises(ESAAError):
             svc.review_task("T-1000", actor="agent-qa", decision="approve", dry_run=dry_run)

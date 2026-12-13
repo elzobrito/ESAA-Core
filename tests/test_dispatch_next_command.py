@@ -83,6 +83,10 @@ def test_commands_execute_and_envelopes_validate(workspace: ESAAService, kind: s
     before = len(parse_event_store(svc.root))
     context = svc.dispatch_context(task_id)
     assert len(parse_event_store(svc.root)) == before
+    if status == "review":
+        assert context["decision_required"] and context["next_command"] is None
+        assert context["required_review_mode"] == "functional"
+        return
     _validate(context, svc.root)
     if status == "done":
         assert context["next_command"] is None
@@ -124,8 +128,8 @@ def test_swarm_resolution_and_explicit_runner(workspace: ESAAService, capsys: py
     svc.claim_task("T-CUSTOM", "custom-impl")
     svc.complete_task("T-CUSTOM", "custom-impl", ["Verificado"])
     context = svc.dispatch_context("T-CUSTOM")
-    assert context["next_command_argv"][-3:] == ["quality-team", "--decision", "approve"]
-    _execute(context, svc.root)
+    assert context["reviewer_candidate"] == "quality-team"
+    assert context["next_command_argv"] is None
 
 
 def test_without_outputs_omits_stdin(workspace: ESAAService) -> None:

@@ -479,7 +479,147 @@ def _handle_snapshot(ctx: CliContext) -> dict[str, Any]:
     return create_snapshot(ctx.root, before=args.before, dry_run=args.dry_run)
 
 
+def _dispatch_context(ctx: CliContext) -> dict[str, Any]:
+    from .dispatch import context_detail
+
+    data = ctx.service.dispatch_context(ctx.args.task_id)
+    return context_detail(data, ctx.args.detail, ctx.args.known_schema) if ctx.args.detail else data
+
+
+def _task_lint(ctx: CliContext) -> dict[str, Any]:
+    from .projector import materialize
+    from .task_creation import lint_task
+
+    events = parse_event_store(ctx.root)
+    return lint_task(ctx.root, ctx.args.task_id, events, materialize(events)[0]["tasks"])
+
+
+def _capabilities(ctx: CliContext) -> dict[str, Any]:
+    import hashlib
+
+    from .constants import PACKAGE_VERSION, PROTOCOL_VERSION, SCHEMA_VERSION
+    from .identity import project_registry
+    from .runtime_policy import (
+        load_policy,
+        review_authorization_mode,
+        review_runner_separation_mode,
+        runner_validation_mode,
+    )
+    from .store import load_agent_contract, load_agent_result_schema
+    from .utils import canonical_json_bytes
+
+    result: dict[str, Any] = dict(
+        package_version=PACKAGE_VERSION,
+        protocol=PROTOCOL_VERSION,
+        storage=SCHEMA_VERSION,
+        installed=sorted(" ".join(path) for path in CLI_HANDLERS),
+        authorization="unknown",
+        identity_mode="unknown",
+        verification_enabled=None,
+    )
+    try:
+        import yaml
+
+        contract = load_agent_contract(ctx.root)
+        schema = load_agent_result_schema(ctx.root)
+        policy = load_policy(ctx.root)
+        events = parse_event_store(ctx.root)
+        registry = project_registry(events)
+        result.update(
+            status="available",
+            contract_sha256=hashlib.sha256(canonical_json_bytes([contract, schema, policy])).hexdigest(),
+            runner_validation=runner_validation_mode(policy),
+            review_authorization=review_authorization_mode(policy),
+            review_separation=review_runner_separation_mode(policy),
+            identity_mode="signed" if registry["active"] else "declared",
+            verification_enabled=any(e["action"] == "verification.configure" for e in events),
+        )
+    except (ESAAError, OSError, ValueError, yaml.YAMLError) as exc:
+        result.update(status="blocked", error_code=getattr(exc, "code", "WORKSPACE_INVALID"))
+    return result
+
+
+def _doctor(ctx: CliContext) -> dict[str, Any]:
+    import shutil
+
+    from .projection_check import compare_projections
+    from .projector import materialize
+
+    caps = _capabilities(ctx)
+    reason = caps.get("error_code")
+    directory = ctx.root / ".roadmap"
+    if not reason:
+        try:
+            events = parse_event_store(ctx.root)
+            views = dict(
+                zip(("roadmap.json", "issues.json", "lessons.json"), materialize(events), strict=True)
+            )
+            if compare_projections(ctx.root, views, ignore_updated_at=not events)["divergent"]:
+                reason = "PROJECTION_DRIFT"
+        except (ESAAError, OSError, ValueError) as exc:
+            reason = getattr(exc, "code", "WORKSPACE_INVALID")
+    write_error = reason or (
+        None
+        if os.access(directory, os.W_OK | os.X_OK) and os.access(directory / "activity.jsonl", os.W_OK)
+        else "WRITE_PERMISSION"
+    )
+    docker = bool(shutil.which("docker"))
+    check_error = (
+        write_error
+        or ("VERIFICATION_NOT_ENABLED" if not caps["verification_enabled"] else None)
+        or (None if docker else "DOCKER_MISSING")
+    )
+
+    def check(error: str | None) -> dict[str, Any]:
+        return dict(
+            blocked=bool(error),
+            reason=error,
+            requires_operator=bool(error),
+            next_step=(
+                ("inspect_projection" if error == "PROJECTION_DRIFT" else "check_environment")
+                if error
+                else "check_authorization"
+            ),
+        )
+
+    return dict(
+        status="blocked" if write_error else "ok",
+        capabilities=caps,
+        docker_installed=docker,
+        operations={
+            "dispatch-context": check(reason),
+            "submit": check(write_error),
+            "verification run": check(check_error),
+        },
+    )
+
+
+def _resume(ctx: CliContext) -> dict[str, Any]:
+    from .queries import resume
+
+    a = ctx.args
+    candidate = read_json_arg(a.candidate) if a.candidate else None
+    if a.candidate and (
+        not a.task_id
+        or not isinstance(candidate, dict)
+        or not isinstance(candidate.get("activity_event"), dict)
+    ):
+        raise ESAAError(INPUT_INVALID, "candidate requires --task-id and activity_event")
+    return resume(ctx.root, a.actor, a.task_id, candidate)
+
+
+def _review_context(ctx: CliContext) -> dict[str, Any]:
+    from .queries import review_context
+
+    return review_context(ctx.root, ctx.args.task_id, ctx.args.actor)
+
+
 CLI_HANDLERS: dict[tuple[str, ...], HandlerFn] = {
+    ("review-context",): _review_context,
+    ("task", "lint"): _task_lint,
+    ("resume",): _resume,
+    ("doctor",): _doctor,
+    ("capabilities",): _capabilities,
     ("bootstrap",): _handle_bootstrap,
     ("init",): _handle_init,
     ("run",): _handle_run,
@@ -493,7 +633,7 @@ CLI_HANDLERS: dict[tuple[str, ...], HandlerFn] = {
     ("actor", "trust-import"): _handle_actor_trust_import,
     ("actor", "show"): lambda ctx: ctx.service.show_actor_registry(),
     ("state",): lambda ctx: ctx.service.task_state(ctx.args.task_id),
-    ("dispatch-context",): lambda ctx: ctx.service.dispatch_context(ctx.args.task_id),
+    ("dispatch-context",): _dispatch_context,
     ("reject",): _handle_reject,
     ("onboard",): _handle_onboard,
     ("profile", "show"): lambda ctx: ctx.service.show_project_profile(),
@@ -626,4 +766,21 @@ def dispatch_cli(ctx: CliContext) -> dict[str, Any] | int:
     handler = CLI_HANDLERS.get(path)
     if handler is None:
         raise ESAAError("UNKNOWN_COMMAND", f"unknown command: {' '.join(path)}")
-    return handler(ctx)
+    result = handler(ctx)
+    if (
+        not getattr(ctx.args, "include_context", False)
+        or not isinstance(result, dict)
+        or result.get("status") != "accepted"
+    ):
+        return result
+    result["committed"] = True
+    try:
+        data = ctx.service.dispatch_context(result["task_id"])
+        if data["last_event_seq"] != result["last_event_seq"]:
+            result["context_error"] = "STALE_STATE_SEQ"
+        else:
+            result["next_context"] = data
+    except Exception as exc:
+        # The transition has committed. Never present a failed read as a failed write.
+        result["context_error"] = getattr(exc, "code", "CONTEXT_UNAVAILABLE")
+    return result

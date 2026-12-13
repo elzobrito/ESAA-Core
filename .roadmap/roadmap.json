@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2534,
-      "projection_hash_sha256": "85d57e09fa8c518bdae4f89b5a857b71ad0069bfa191404a00d11f83eaf0922b",
+      "last_event_seq": 2652,
+      "projection_hash_sha256": "eda1aa1f64171fdfd7836c1398d8ab607316c5a502bde82845526860bfbec10f",
       "verify_status": "ok"
     },
-    "updated_at": "2026-11-18T17:10:31Z"
+    "updated_at": "2026-12-13T00:42:33Z"
   },
   "project": {
     "name": "esaa-core",
@@ -5858,16 +5858,783 @@
         ]
       },
       "completed_at": "2026-11-18T17:10:31Z"
+    },
+    {
+      "task_id": "HF-ISS-AUD-O2-090-EDITORIAL-20261112",
+      "task_kind": "impl",
+      "title": "Corrigir referência a recover_file_effects no guia de backup",
+      "description": "Em docs/operations/artifact-backup.md, substituir a expressão literal {code(...)} por uma referência Markdown legível à função recover_file_effects e ao arquivo que a define. Preservar a explicação sobre recuperação e validar a existência do destino e a ausência da expressão literal. Alteração editorial limitada ao guia.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-AUD-O2-090-EDITORIAL-20261112"
+      ],
+      "outputs": {
+        "files": [
+          "docs/operations/artifact-backup.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-AUD-O2-090-EDITORIAL-20261112",
+      "fixes": "AUD-O2-090",
+      "scope_patch": [
+        "docs/operations/artifact-backup.md"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "boundary_grant": [
+        "docs/operations/artifact-backup.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-11-18T17:25:48Z",
+      "verification": {
+        "checks": [
+          "O link Markdown relativo resolve para src/esaa/file_effects.py, onde a definição de recover_file_effects foi confirmada.",
+          "O candidato remove a expressão literal {code(...)} e preserva todo o texto restante do guia."
+        ]
+      },
+      "completed_at": "2026-11-18T17:25:54Z"
+    },
+    {
+      "task_id": "QA-ESAA-IDENTITY-AUDIT-EVIDENCE-20261118",
+      "task_kind": "qa",
+      "title": "Revalidar evidências das pendências de auditoria de identidade",
+      "description": "Confrontar os dois registros de auditoria com a ativação real e a revisão registrada. Verificar o estado acessível do scan original em modo somente leitura, comparar a base auditada com a revisão atual e executar regressões existentes de identidade e verificação. Publicar inventário de evidências, limites e critério de fechamento. Preservar o histórico e manter abertas as issues cuja evidência obrigatória faltar.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-ESAA-CLOSE-INDEPENDENT-REVIEW-20261026",
+        "ISSUE-ESAA-ACTOR-SECURITY-SCAN-STORAGE-001"
+      ],
+      "outputs": {
+        "files": [
+          "docs/qa/identity-audit-evidence-20261118.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-11-18T17:28:10Z",
+      "verification": {
+        "checks": [
+          "Seis suítes existentes de identidade, autorização, replay assinado e trust root: 101 passaram em 58,41 s.",
+          "Base do scan confirmada no Git; cinco módulos mudaram. Consultas oficiais exigem o chat de origem. Links locais verificados."
+        ]
+      },
+      "completed_at": "2026-11-18T17:28:45Z"
+    },
+    {
+      "task_id": "DOC-ESAA-GITHUB-PROFILE-20261118",
+      "task_kind": "spec",
+      "title": "Melhorar a apresentação pública do ESAA-Core no GitHub",
+      "description": "Preservar a capa atual no README. Apresentar benefício, links e exemplo temporário de hotfix com saída verificada. Manter o quickstart e o índice existentes; orientar para PyPI e documentação.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "readme.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-spec",
+      "started_at": "2026-11-18T17:49:32Z",
+      "verification": {
+        "checks": [
+          "O cenário hotfix em workspace temporário emitiu claim, complete, review e issue.resolve, com verify_status ok. A capa original, o quickstart e os guias foram preservados."
+        ]
+      },
+      "completed_at": "2026-11-18T17:49:37Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-01",
+      "task_kind": "qa",
+      "title": "[P0] Medir a operação do ESAA por modelos antes das mudanças",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Criar benchmark reproduzível em workspaces temporários para início sem contexto, dependências, escopo, concorrência, retomada, falha de verificação e revisão indevida. Fixar referência 0a276da e protocolo de coleta. Dependências: nenhuma. Consultar src/esaa/scenarios.py, src/esaa/dispatch.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_01.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo audit. Revisão solicitada de regressão. Aceite: 1. Registrar chamadas, tokens ou estimativa identificada, rejeições, recuperação, intervenções e decisões incorretas por cenário. 2. Separar simulação determinística de sessões reais, com versão, modelo e amostra. Publicar baseline local e instruções de repetição sem enviar dados externos. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/esaa/scenarios.py",
+        "src/esaa/dispatch.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_01.py",
+          "docs/qa/agent-01.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T00:13:32Z",
+      "verification": {
+        "checks": [
+          "Benchmark local de oito cenários, pytest tests/test_agent_01.py passou, dados em docs/qa/agent-01.md."
+        ]
+      },
+      "completed_at": "2026-12-13T00:14:32Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-02",
+      "task_kind": "impl",
+      "title": "[P0] Retirar a aprovação automática dos exemplos de revisão",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Em _next_action o exemplo de review já traz approve. Exigir decisão explícita derivada das opções do contrato, mantendo a informação sobre modo de revisão e papel autorizado. Dependências: ESAA-AGENT-01. Consultar src/esaa/dispatch.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_02.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Nenhum comando, argv ou envelope sugerido permite aprovar sem decisão do revisor. 2. Cobrir aprovação e rejeição explícitas, falta de permissão, tarefa done e atualizar tests/test_dispatch_next_command.py. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-01"
+      ],
+      "targets": [
+        "src/esaa/dispatch.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_02.py",
+          "src/esaa/dispatch.py",
+          "tests/test_dispatch_next_command.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:14:36Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_02.py tests/test_dispatch_next_command.py. Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:15:48Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-03",
+      "task_kind": "impl",
+      "title": "[P0] Alinhar dispatch-context às exigências reais de conclusão",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Informar pré-requisitos, entradas ausentes e próxima operação válida por estado. Hoje _next_action sugere checks genéricos mesmo com executable_checks. Usar as mesmas regras do validador. Dependências: ESAA-AGENT-02. Consultar src/esaa/dispatch.py, src/esaa/verification_gate.py, src/esaa/verification_candidate.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_03.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Sem execution_id válido orientar verificação, sem inventar evidência. Após alteração da entrega invalidar evidência anterior. 2. Validar exemplos preenchidos em fixtures de tarefa comum e hotfix, com e sem checks executáveis, preservando limites e prior_status. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-02"
+      ],
+      "targets": [
+        "src/esaa/dispatch.py",
+        "src/esaa/verification_gate.py",
+        "src/esaa/verification_candidate.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_03.py",
+          "src/esaa/dispatch.py",
+          "src/esaa/verification_gate.py",
+          "src/esaa/verification_candidate.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:15:55Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_03.py tests/test_agent_01.py. Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:16:44Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-04",
+      "task_kind": "impl",
+      "title": "[P0] Distinguir bloqueios de corrupção e orientar recuperação por código",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Reproduzir em fixture assinada a ausência de ESAA_TRUST_ROOT que hoje retorna corrupted com BLOCKED_ENVIRONMENT. Classificar erros em JSON com possibilidade de repetição, intervenção e recuperação segura. Dependências: ESAA-AGENT-01. Consultar src/esaa/errors.py, src/esaa/service_core.py, src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/store.py, src/esaa/identity_history.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_04.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Distinguir bloqueio, corrupção real, mismatch e contexto obsoleto. Manter falha fechada, códigos estáveis e testar compatibilidade de saída e exit codes. 2. Não afirmar ausência de efeitos quando o commit for incerto. Testar CLI e API sem revelar credenciais. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-01"
+      ],
+      "targets": [
+        "src/esaa/errors.py",
+        "src/esaa/service_core.py",
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/store.py",
+        "src/esaa/identity_history.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_04.py",
+          "src/esaa/errors.py",
+          "src/esaa/service_core.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/store.py",
+          "src/esaa/identity_history.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:16:51Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_04.py tests/test_cli_error_contract.py::test_chain_corruption_remains_a_structured_failure_without_writes. Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:17:34Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-05",
+      "task_kind": "impl",
+      "title": "[P1] Expor capacidades efetivas do runtime e do workspace",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Implementar capabilities em JSON com versões, operações suportadas, políticas efetivas, hash do contrato, identidade, revisão e disponibilidade de verificação. Dependências: ESAA-AGENT-04. Consultar src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/runtime_policy.py, src/esaa/constants.py, src/esaa/service_core.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_05.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Distinguir recurso instalado, habilitado e autorizado nos perfis padrão e endurecido. 2. Em ambiente incompleto informar desconhecido ou bloqueado sem inferir autorização, escrever eventos ou divulgar segredos. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-04"
+      ],
+      "targets": [
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/runtime_policy.py",
+        "src/esaa/constants.py",
+        "src/esaa/service_core.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_05.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/runtime_policy.py",
+          "src/esaa/constants.py",
+          "src/esaa/service_core.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:17:38Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_05.py . Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:18:17Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-06",
+      "task_kind": "impl",
+      "title": "[P1] Diagnosticar impedimentos operacionais antes da execução",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Criar doctor global somente leitura, distinto de plugin doctor. Reutilizar capabilities e diagnósticos de integridade, dependências, permissões e configuração de confiança. Dependências: ESAA-AGENT-05. Consultar src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/service_core.py, src/esaa/projection_check.py, src/esaa/trust_enrollment.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_06.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Por operação indicar bloqueio, causa, ação segura e necessidade de operador. Cobrir instalação saudável, contrato ausente, drift e raiz de confiança indisponível. 2. Testar ausência de reparo automático, criação de pin, alteração de projeções ou exposição de dados sensíveis. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-05"
+      ],
+      "targets": [
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/service_core.py",
+        "src/esaa/projection_check.py",
+        "src/esaa/trust_enrollment.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_06.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/service_core.py",
+          "src/esaa/projection_check.py",
+          "src/esaa/trust_enrollment.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:18:21Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_06.py . Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:18:56Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-07",
+      "task_kind": "impl",
+      "title": "[P1] Reduzir tokens no contexto sem omitir restrições",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Oferecer níveis minimal, operational, diagnostic e full para dispatch-context. Definir referência por hash para dados invariantes e recuperação completa após mudança ou perda de cache. Dependências: ESAA-AGENT-03, ESAA-AGENT-05. Consultar src/esaa/dispatch.py, src/esaa/cli.py, src/esaa/cli_handlers.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_07.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Comparar tamanho com baseline em entradas iguais e registrar economia. Preservar o comportamento sem flags. 2. Testar equivalência de decisões, pré-requisitos, escopo, proibições e autorização em todos os perfis e cache inválido. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-03",
+        "ESAA-AGENT-05"
+      ],
+      "targets": [
+        "src/esaa/dispatch.py",
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_07.py",
+          "src/esaa/dispatch.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:19:01Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_07.py -s. Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:19:30Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-08",
+      "task_kind": "impl",
+      "title": "[P1] Retornar contexto após transições sem combinar eventos",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Oferecer --include-context nas transições de tarefa. Vincular contexto ao estado confirmado com sequência e hash, respeitando o papel do solicitante. Dependências: ESAA-AGENT-07. Consultar src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/submission.py, src/esaa/dispatch.py, src/esaa/service_core.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_08.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Cada intenção mantém sua própria transição. Comparar resultado ao dispatch-context da mesma revisão e medir chamadas poupadas. 2. Falha ao gerar contexto após commit distingue sucesso persistido de erro de consulta. Testar concorrência e não antecipar aprovação. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-07"
+      ],
+      "targets": [
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/submission.py",
+        "src/esaa/dispatch.py",
+        "src/esaa/service_core.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_08.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/submission.py",
+          "src/esaa/dispatch.py",
+          "src/esaa/service_core.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:19:35Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_08.py . Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:20:01Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-09",
+      "task_kind": "impl",
+      "title": "[P0] Tornar reenvios de intenções idempotentes",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Introduzir request_id opcional em submissões de agentes. Definir escopo por workspace e identidade, vincular conteúdo canônico e tratar repetição sob lock. Avaliar schema, assinatura, compatibilidade e replay antes de alterar persistência. Dependências: ESAA-AGENT-04. Consultar src/esaa/submission.py, src/esaa/store.py, src/esaa/event_schema.py, src/esaa/events.py, src/esaa/service_core.py, src/esaa/orchestrator_commit.py, src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/identity.py, src/esaa/projector.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_09.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Repetição autorizada idêntica após timeout ou concorrência recupera resultado original sem duplicar evento ou efeito. Conteúdo divergente é rejeitado. 2. Testar reinício, snapshot, histórico legado, autorização revogada e falha parcial. Não alterar contratos ativos ou reescrever histórico. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-04"
+      ],
+      "targets": [
+        "src/esaa/submission.py",
+        "src/esaa/store.py",
+        "src/esaa/event_schema.py",
+        "src/esaa/events.py",
+        "src/esaa/service_core.py",
+        "src/esaa/orchestrator_commit.py",
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/identity.py",
+        "src/esaa/projector.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_09.py",
+          "src/esaa/submission.py",
+          "src/esaa/store.py",
+          "src/esaa/event_schema.py",
+          "src/esaa/events.py",
+          "src/esaa/service_core.py",
+          "src/esaa/orchestrator_commit.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/identity.py",
+          "src/esaa/projector.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:20:05Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_09.py tests/test_agent_08.py. Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:20:57Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-10",
+      "task_kind": "impl",
+      "title": "[P0] Reconstruir o estado operacional após interrupção",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Implementar resume por actor e tarefa opcional. Reconstruir última ação persistida, atribuição, pendências, evidências válidas e próxima operação permitida a partir do histórico. Dependências: ESAA-AGENT-03, ESAA-AGENT-09. Consultar src/esaa/queries.py, src/esaa/dispatch.py, src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/verification_results.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_10.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Cobrir interrupção após claim, verificação e complete, mudanças concorrentes, múltiplas tarefas e nenhuma ativa. 2. Não assumir trabalho local como submetido, repetir ações ou depender de memória conversacional. Consultas sem mutação. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-03",
+        "ESAA-AGENT-09"
+      ],
+      "targets": [
+        "src/esaa/queries.py",
+        "src/esaa/dispatch.py",
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/verification_results.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_10.py",
+          "src/esaa/queries.py",
+          "src/esaa/dispatch.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/verification_results.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:21:01Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_10.py . Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:21:37Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-11",
+      "task_kind": "impl",
+      "title": "[P1] Validar autossuficiência das tarefas com task lint",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Criar task lint somente leitura para verificar objetivo, critérios, referências locais, dependências, outputs, limites e checks conforme tipo e política. Dependências: ESAA-AGENT-05. Consultar src/esaa/task_creation.py, src/esaa/task_admin.py, src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/dispatch.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_11.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Emitir erros e avisos estruturados por campo com sugestão de correção. Cobrir tarefa válida, referência ausente, ciclo, escopo incompatível e check indisponível. 2. Preservar tarefas legadas, não executar checks nem declarar completude semântica com base na mera presença de campos. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-05"
+      ],
+      "targets": [
+        "src/esaa/task_creation.py",
+        "src/esaa/task_admin.py",
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/dispatch.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_11.py",
+          "src/esaa/task_creation.py",
+          "src/esaa/task_admin.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/dispatch.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:21:41Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_11.py . Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:22:23Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-12",
+      "task_kind": "impl",
+      "title": "[P1] Entregar contexto de revisão centrado em evidências",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Adicionar review-context com objetivo, critérios, alterações, escopo, issues, resultados vinculados e restrições de independência. Distinguir relato, artefato observado, execução e revisão independente comprovada. Dependências: ESAA-AGENT-02, ESAA-AGENT-03, ESAA-AGENT-05. Consultar src/esaa/dispatch.py, src/esaa/queries.py, src/esaa/cli.py, src/esaa/cli_handlers.py, src/esaa/verification_results.py, src/esaa/file_effects.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_12.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo feature. Revisão solicitada de funcionalidade. Aceite: 1. Relacionar cada critério às evidências disponíveis e lacunas, sem assumir independência pelo nome do runner. 2. Testar evidência ausente, desatualizada ou falha, acesso negado e revisão válida. Nenhuma decisão preenchida ou escrita automática. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-02",
+        "ESAA-AGENT-03",
+        "ESAA-AGENT-05"
+      ],
+      "targets": [
+        "src/esaa/dispatch.py",
+        "src/esaa/queries.py",
+        "src/esaa/cli.py",
+        "src/esaa/cli_handlers.py",
+        "src/esaa/verification_results.py",
+        "src/esaa/file_effects.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_12.py",
+          "src/esaa/dispatch.py",
+          "src/esaa/queries.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/verification_results.py",
+          "src/esaa/file_effects.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:22:28Z",
+      "verification": {
+        "checks": [
+          "Pytest passou em sandbox: tests/test_agent_12.py . Revisão sobre os arquivos aplicados pelo Orchestrator."
+        ]
+      },
+      "completed_at": "2026-12-13T00:23:40Z"
+    },
+    {
+      "task_id": "ESAA-AGENT-13",
+      "task_kind": "qa",
+      "title": "[QA] Validar a operação integrada por modelos e comparar com a linha de base",
+      "description": "ESAA-Core para modelos operadores. Raiz absoluta /home/elzobrito/desenvolvimento/ESAA-Core. Caminhos relativos a essa raiz. Reexecutar o benchmark da primeira tarefa e validar todos os fluxos novos em projetos descartáveis padrão e endurecidos. Comparar CLI e replay com o comportamento legado. Dependências: ESAA-AGENT-06, ESAA-AGENT-08, ESAA-AGENT-10, ESAA-AGENT-11, ESAA-AGENT-12. Consultar src/esaa/dispatch.py, src/esaa/service_core.py, src/esaa/scenarios.py e contratos ativos em .roadmap/. Escrita restrita aos outputs declarados. Validar com PYTHONPATH=src python -B -m pytest -q tests/test_agent_13.py e regressões relacionadas em fixtures descartáveis. Não editar .roadmap, credenciais, instalação global ou outros projetos. Sem deploy ou publicação. Tipo audit. Revisão solicitada de regressão. Aceite: 1. Publicar resultados por cenário, versão, ambiente e amostra, separando testes simulados de modelos reais e explicitando lacunas. Medir metas experimentais de 40% menos tokens, 30% menos chamadas e 95% de recuperação. 2. Exigir zero eventos duplicados, aprovações sugeridas e violações de escopo aceitas nos cenários. Registrar regressões reproduzíveis sem corrigir produção ou publicar release. 3. Registrar comandos, resultados e limitações.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-06",
+        "ESAA-AGENT-08",
+        "ESAA-AGENT-10",
+        "ESAA-AGENT-11",
+        "ESAA-AGENT-12"
+      ],
+      "targets": [
+        "src/esaa/dispatch.py",
+        "src/esaa/service_core.py",
+        "src/esaa/scenarios.py"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_agent_13.py",
+          "docs/qa/agent-13.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T00:23:45Z",
+      "verification": {
+        "checks": [
+          "24 testes do lote em sandbox, 167 regressões adicionais, mypy e Ruff aprovados. Resultados e limites em docs/qa/agent-13.md."
+        ]
+      },
+      "completed_at": "2026-12-13T00:26:07Z"
+    },
+    {
+      "task_id": "HF-ISS-AGENT-LINT",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-AGENT-LINT",
+      "description": "Apply a minimal hotfix to resolve issue ISS-AGENT-LINT without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-AGENT-LINT"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/service_core.py",
+          "src/esaa/submission.py",
+          "src/esaa/task_creation.py",
+          "tests/test_agent_01.py",
+          "tests/test_agent_02.py",
+          "tests/test_agent_03.py",
+          "tests/test_agent_04.py",
+          "tests/test_agent_05.py",
+          "tests/test_agent_06.py",
+          "tests/test_agent_07.py",
+          "tests/test_agent_08.py",
+          "tests/test_agent_09.py",
+          "tests/test_agent_10.py",
+          "tests/test_agent_11.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-AGENT-LINT",
+      "fixes": "ESAA-AGENT-11",
+      "scope_patch": [
+        "src/esaa/service_core.py",
+        "src/esaa/submission.py",
+        "src/esaa/task_creation.py",
+        "tests/test_agent_01.py",
+        "tests/test_agent_02.py",
+        "tests/test_agent_03.py",
+        "tests/test_agent_04.py",
+        "tests/test_agent_05.py",
+        "tests/test_agent_06.py",
+        "tests/test_agent_07.py",
+        "tests/test_agent_08.py",
+        "tests/test_agent_09.py",
+        "tests/test_agent_10.py",
+        "tests/test_agent_11.py"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:24:07Z",
+      "verification": {
+        "checks": [
+          "Ruff check src/esaa e testes do lote sem erros, pytest 01–12 passou.",
+          "unit",
+          "regression"
+        ]
+      },
+      "completed_at": "2026-12-13T00:24:41Z"
+    },
+    {
+      "task_id": "HF-ISS-AGENT-TRUST",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-AGENT-TRUST",
+      "description": "Apply a minimal hotfix to resolve issue ISS-AGENT-TRUST without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-AGENT-TRUST"
+      ],
+      "outputs": {
+        "files": [
+          "tests/test_closeout_trust.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-AGENT-TRUST",
+      "fixes": "ESAA-AGENT-04",
+      "scope_patch": [
+        "tests/test_closeout_trust.py"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:26:13Z",
+      "verification": {
+        "checks": [
+          "41 testes passaram: trust_rollback, closeout_trust, canonical_identity. Bloqueio e pin preservados.",
+          "unit",
+          "regression"
+        ]
+      },
+      "completed_at": "2026-12-13T00:26:50Z"
+    },
+    {
+      "task_id": "REL-ESAA-050B35",
+      "task_kind": "impl",
+      "title": "Preparar ESAA-Core 0.5.0b35 para PyPI",
+      "description": "Em /home/elzobrito/desenvolvimento/ESAA-Core, após ESAA-AGENT-13 e HF-ISS-AGENT-TRUST, atualizar versão, README, changelog e formatação Black de cli_handlers. Escrita restrita aos outputs. Validar distribuição, testes e estilo antes de publicar o commit aprovado na branch audit/onda-0 e PyPI conforme autorização. Sem segunda onda, credenciais em artefatos ou edição do histórico.",
+      "status": "done",
+      "depends_on": [
+        "ESAA-AGENT-13",
+        "HF-ISS-AGENT-TRUST"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/constants.py",
+          "src/esaa/cli_handlers.py",
+          "readme.md",
+          "CHANGELOG.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "CHANGELOG.md",
+        "readme.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:31:39Z",
+      "verification": {
+        "checks": [
+          "Versão 0.5.0b35: Black, Ruff, mypy, pip-audit, build isolado, twine check --strict e instalação limpa com cenário hotfix, doctor e verify --full aprovados. Regressão completa será conferida antes de review."
+        ]
+      },
+      "completed_at": "2026-12-13T00:42:33Z"
+    },
+    {
+      "task_id": "HF-ISS-B35-REQUEST",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-B35-REQUEST",
+      "description": "Apply a minimal hotfix to resolve issue ISS-B35-REQUEST without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-B35-REQUEST"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/submission.py",
+          "src/esaa/reject_codes.py",
+          "src/esaa/request_receipts.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-B35-REQUEST",
+      "fixes": "ESAA-AGENT-09",
+      "scope_patch": [
+        "src/esaa/submission.py",
+        "src/esaa/reject_codes.py",
+        "src/esaa/request_receipts.py"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T00:36:16Z",
+      "verification": {
+        "checks": [
+          "13 testes passaram em candidato: idempotência, inventário e decomposição. Ruff aprovado.",
+          "unit",
+          "regression"
+        ]
+      },
+      "completed_at": "2026-12-13T00:37:09Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 171
+      "done": 191
     },
     "by_kind": {
-      "impl": 114,
-      "qa": 28,
-      "spec": 29
+      "impl": 130,
+      "qa": 31,
+      "spec": 30
     }
   }
 }

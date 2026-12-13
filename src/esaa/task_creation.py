@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from .errors import ESAAError
@@ -71,3 +72,69 @@ def build_task_create_payload(
 
     validate_g07_task_create_payload(payload, existing_task_ids or set())
     return payload
+
+
+def lint_task(
+    root: Path, task_id: str, events: list[dict[str, Any]], tasks: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Structural checks only. Never execute a referenced program."""
+    from graphlib import CycleError, TopologicalSorter
+
+    from .store import load_agent_contract
+    from .validator import _validate_boundaries
+    from .verification_config import validate_check_ids
+
+    index = {t["task_id"]: t for t in tasks}
+    if task_id not in index:
+        raise ESAAError("TASK_NOT_FOUND", "unknown task")
+    t = index[task_id]
+    findings = []
+
+    def report(field: str, code: str, fix: str, severity: str = "error") -> None:
+        findings.append(dict(field=field, code=code, suggestion=fix, severity=severity))
+
+    if not t.get("description") or t["description"] == t.get("title"):
+        report("description", "OBJECTIVE", "Describe expected behavior", "warning")
+    if not t.get("acceptance_criteria"):
+        report("acceptance_criteria", "CRITERIA", "Provide measurable acceptance criteria", "warning")
+    graph: dict[str, list[str]] = {}
+    pending = [task_id]
+    while pending:
+        key = pending.pop()
+        if key in graph:
+            continue
+        if key not in index:
+            report("depends_on", "UNKNOWN_TASK", f"Resolve missing dependency {key}")
+            continue
+        graph[key] = index[key].get("depends_on", [])
+        pending.extend(graph[key])
+    try:
+        TopologicalSorter(graph).prepare()
+    except CycleError:
+        report("depends_on", "CYCLE", "Remove circular dependency")
+    for ref in t.get("targets", []):
+        if "://" in ref:
+            continue
+        path = (root / ref).resolve()
+        if not path.is_relative_to(root.resolve()) or not path.exists():
+            report("targets", "REFERENCE", f"Confirm local reference {ref}", "warning")
+    outputs = t.get("outputs", {}).get("files", [])
+    if not outputs and t["task_kind"] == "impl":
+        report("outputs.files", "NO_OUTPUT", "Specify intended files", "warning")
+    contract = load_agent_contract(root)
+    for output in outputs:
+        try:
+            _validate_boundaries([{"path": output}], contract, t)
+        except ESAAError as exc:
+            report("outputs.files", exc.code, f"Align {output} with authorized boundaries")
+    if t.get("executable_checks"):
+        try:
+            validate_check_ids(t["executable_checks"], events)
+        except ESAAError as exc:
+            report("executable_checks", exc.code, "Use configured check IDs")
+    return dict(
+        task_id=task_id,
+        structural_only=True,
+        findings=findings,
+        valid=not any(f["severity"] == "error" for f in findings),
+    )

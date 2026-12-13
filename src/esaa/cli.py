@@ -15,7 +15,7 @@ from jsonschema.exceptions import SchemaError
 from .adapters.http_llm import HttpLlmAdapter
 from .cli_handlers import CliContext, command_path, dispatch_cli
 from .constants import ESAA_VERSION, PACKAGE_VERSION, PROTOCOL_VERSION, SCHEMA_VERSION
-from .errors import ESAAError
+from .errors import ESAAError, recovery_hint
 from .oplog import emit_oplog_entry, oplog_path_from_env
 from .provenance import ENV_RUNNER_ID
 from .queries import format_query
@@ -72,6 +72,7 @@ Exit codes:
   1  Domain, input or environment error (JSON with error_code on stderr)
   2  Verification mismatch/corrupted, broken hash chain or failed verification run""",
     )
+    parser.add_argument("--recovery", action="store_true", help="include structured recovery hints on errors")
     parser.add_argument("--root", default=".", help="project root path")
     parser.add_argument(
         "--runner",
@@ -137,7 +138,10 @@ Exit codes:
     )
     cmd_run.add_argument("--dry-run", action="store_true", help="simulate without persisting events")
 
-    cmd_submit = sub.add_parser("submit", help="validate and apply an agent.result JSON")
+    cmd_submit = sub.add_parser(
+        "submit",
+        help="validate and apply an agent.result JSON (optional top-level request_id for idempotency, fresh authorization on retry)",
+    )
     cmd_submit.add_argument(
         "file", nargs="?", default="-", help="path to agent.result JSON file (default: stdin)"
     )
@@ -217,6 +221,10 @@ Exit codes:
     )
     cmd_review.add_argument("--dry-run", action="store_true", help="validate without persisting")
 
+    for transition in (cmd_claim, cmd_complete, cmd_review, cmd_submit):
+        transition.add_argument(
+            "--include-context", action="store_true", help="return context at committed sequence"
+        )
     cmd_actor = sub.add_parser("actor", help="authenticated actor registry commands")
     actor_sub = cmd_actor.add_subparsers(dest="actor_command", required=True)
     cmd_actor_bootstrap = actor_sub.add_parser(
@@ -287,8 +295,23 @@ Exit codes:
     cmd_state = sub.add_parser("state", help="show deterministic task state and expected action")
     cmd_state.add_argument("task_id", help="target task identifier")
 
+    sub.add_parser(
+        "capabilities", help="Describe runtime features and active policy without granting authority"
+    )
+    sub.add_parser("doctor", help="Diagnose prerequisites without writing or repairing")
+    resume = sub.add_parser("resume", help="reconstruct persisted work for an actor")
+    resume.add_argument("--actor", required=True, help="assigned actor")
+    resume.add_argument("--task-id", help="one task including finished work")
+    resume.add_argument("--candidate", help="optional candidate JSON for evidence validation")
+    rc = sub.add_parser("review-context", help="inspect review evidence without deciding")
+    rc.add_argument("task_id", help="task in review")
+    rc.add_argument("--actor", required=True, help="prospective reviewer")
     cmd_dispatch = sub.add_parser("dispatch-context", help="show the minimal harness context for one task")
     cmd_dispatch.add_argument("task_id", help="target task identifier")
+    cmd_dispatch.add_argument(
+        "--detail", choices=["minimal", "operational", "diagnostic", "full"], help="context representation"
+    )
+    cmd_dispatch.add_argument("--known-schema", help="SHA256 of cached schema slice")
 
     cmd_reject = sub.add_parser("reject", help="append an orchestrator output.rejected event")
     cmd_reject.add_argument("task_id", help="target task identifier")
@@ -311,6 +334,9 @@ Exit codes:
 
     cmd_task = sub.add_parser("task", help="deterministic task commands")
     task_sub = cmd_task.add_subparsers(dest="task_command", required=True)
+    task_sub.add_parser("lint", help="check task structure without writing").add_argument(
+        "task_id", help="task identifier"
+    )
     cmd_task_list = task_sub.add_parser("list", help="list all tasks without writing state")
     cmd_task_list.add_argument(
         "--status",
@@ -835,13 +861,16 @@ Exit codes:
     return parser
 
 
-def _report_cli_error(code: str, message: str) -> int:
+def _report_cli_error(code: str, message: str, recovery: bool = False) -> int:
     """RF08: one short JSON line; traceback is opt-in, including exception causes."""
     lines = message.splitlines()
     msg = lines[0] if lines else code
     if len(msg) > 200:
         msg = msg[:197] + "..."
-    print(json.dumps({"error_code": code, "error_message": msg}, ensure_ascii=True), file=sys.stderr)
+    data: dict[str, Any] = {"error_code": code, "error_message": msg}
+    if recovery:
+        data["recovery"] = recovery_hint(code)
+    print(json.dumps(data, ensure_ascii=True), file=sys.stderr)
     if os.environ.get("ESAA_DEBUG") == "1":
         traceback.print_exc(file=sys.stderr)
     return 1
@@ -866,7 +895,10 @@ def _exit_code_for_result(args: Any, result: dict[str, Any]) -> int:
         and result.get("status") not in {"passed", "dry_run"}
     ):
         return 2
-    if result.get("verify_status") in {"mismatch", "corrupted"} or result.get("chain_status") == "broken":
+    if (
+        result.get("verify_status") in {"mismatch", "corrupted", "blocked"}
+        or result.get("chain_status") == "broken"
+    ):
         return 2
     return 0
 
@@ -917,12 +949,16 @@ def main(argv: list[str] | None = None) -> int:
         raise
     except ESAAError as exc:
         meta["error_code"] = exc.code
-        meta["exit_code"] = _report_cli_error(exc.code, exc.message)
+        meta["exit_code"] = _report_cli_error(
+            exc.code, exc.message, getattr(locals().get("args"), "recovery", False)
+        )
         return int(meta["exit_code"])
     except (json.JSONDecodeError, OSError, UnicodeError, yaml.YAMLError, SchemaError) as exc:
         meta["error_code"] = WORKSPACE_INVALID
         message = getattr(exc, "problem", None) or str(exc)
-        meta["exit_code"] = _report_cli_error(WORKSPACE_INVALID, message)
+        meta["exit_code"] = _report_cli_error(
+            WORKSPACE_INVALID, message, getattr(locals().get("args"), "recovery", False)
+        )
         return int(meta["exit_code"])
     except Exception:
         meta["error_code"] = "INTERNAL_ERROR"

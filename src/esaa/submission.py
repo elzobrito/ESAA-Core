@@ -129,6 +129,41 @@ class SubmissionMixin:
         *,
         include_task: bool = False,
     ) -> dict[str, Any]:
+        if "request_id" not in agent_output:
+            return self._submit_once(agent_output, actor, dry_run, authorization, include_task)
+        import re
+
+        from .request_receipts import find_receipt
+        from .store import _acquire_store_lock, _release_store_lock
+        from .utils import sha256_hex
+
+        output = deepcopy(agent_output)
+        key = output.pop("request_id")
+        if not isinstance(key, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", key):
+            raise ESAAError("SCHEMA_INVALID", "invalid request_id")
+        digest = sha256_hex(output)
+        # Serialize opt-in submissions before replay, then take the normal store
+        # lock during commit. Receipts live in the event, never in a side index.
+        lock = None if dry_run else _acquire_store_lock(self.root / ".roadmap" / "request")
+        try:
+            receipt = find_receipt(self.root, actor, key, digest, output, authorization, self._policy())
+            if receipt is not None:
+                return receipt
+            return self._submit_once(output, actor, dry_run, authorization, include_task, key, digest)
+        finally:
+            if lock is not None:
+                _release_store_lock(lock)
+
+    def _submit_once(
+        self,
+        agent_output: dict[str, Any],
+        actor: str,
+        dry_run: bool,
+        authorization: dict[str, Any] | None,
+        include_task: bool,
+        request_id: str | None = None,
+        digest: str | None = None,
+    ) -> dict[str, Any]:
         replay = load_verified_replay(self.root)
         events = replay.effective_events
         contract = load_agent_contract(self.root)
@@ -189,6 +224,8 @@ class SubmissionMixin:
                     policy=policy,
                 )
             )
+            if request_id:
+                validated_event.update(_request_id=request_id, _request_digest=digest)
             agent_event = make_event(
                 current_seq, actor=actor, action=validated_event["action"], payload=validated_event
             )
@@ -405,7 +442,6 @@ class SubmissionMixin:
         local_plan: dict[str, Any] | None = None
         accepted_write_set: list[str] = []
         if file_updates:
-
             current_write_set = normalize_write_set(item["path"] for item in file_updates)
             if wave_write_set is not None and conflict_between_sets(wave_write_set, current_write_set):
                 conflict = explain_conflict(wave_write_set, current_write_set)
