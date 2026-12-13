@@ -4,8 +4,8 @@
     "esaa_version": "0.4.x",
     "generated_by": "esaa.project",
     "source_event_store": ".roadmap/activity.jsonl",
-    "last_event_seq": 2746,
-    "updated_at": "2026-12-13T14:07:19Z"
+    "last_event_seq": 2817,
+    "updated_at": "2026-12-13T20:35:18Z"
   },
   "issues": [
     {
@@ -1045,6 +1045,42 @@
       }
     },
     {
+      "issue_id": "ISS-EV36-BIN",
+      "status": "resolved",
+      "severity": "medium",
+      "title": "Revisão descarta artefato binário íntegro",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "verify_artifact retorna True e artifact_matches False para o mesmo blob",
+        "repro_steps": [
+          "Criar blob abc, persistir plan_artifact encoding binary e comparar ambas leituras."
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-EV36-BIN",
+        "review_task_id": "HF-ISS-EV36-BIN",
+        "checks": [
+          "7 testes passaram. Blob íntegro reconhecido, caminho divergente e blob adulterado recusados. Mypy limpo.",
+          "AC1:note:7 testes passaram. Blob íntegro reconhecido, caminho divergente e blob adulterado recusados. Mypy limpo.",
+          "AC1:file:src/esaa/review_evidence.py",
+          "AC1:file:tests/test_ev36_binary.py",
+          "unit",
+          "regression"
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "EV36-01",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-EV36-BIN"
+      },
+      "timeline": {
+        "created_event_seq": 2792,
+        "resolved_event_seq": 2803
+      }
+    },
+    {
       "issue_id": "ISS-G07-FULL-PYTEST",
       "status": "resolved",
       "severity": "high",
@@ -1104,6 +1140,42 @@
       "timeline": {
         "created_event_seq": 765,
         "resolved_event_seq": 794
+      }
+    },
+    {
+      "issue_id": "ISS-SS36-SIZE",
+      "status": "resolved",
+      "severity": "medium",
+      "title": "Limite do módulo submission excedido",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "submission.py tem 507 linhas, máximo de 500",
+        "repro_steps": [
+          "pytest tests/test_service_decomposition.py -k under_500_lines"
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-SS36-SIZE",
+        "review_task_id": "HF-ISS-SS36-SIZE",
+        "checks": [
+          "21 testes passaram com módulo submission reduzido a 499 linhas. Mantido bloqueio strict e fluxo advisory.",
+          "AC1:note:21 testes passaram com módulo submission reduzido a 499 linhas. Mantido bloqueio strict e fluxo advisory.",
+          "AC1:file:src/esaa/submission.py",
+          "AC1:file:src/esaa/task_readiness.py",
+          "unit",
+          "regression"
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "SS36-01",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-SS36-SIZE"
+      },
+      "timeline": {
+        "created_event_seq": 2808,
+        "resolved_event_seq": 2814
       }
     },
     {

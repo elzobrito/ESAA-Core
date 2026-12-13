@@ -21,7 +21,7 @@ from .file_effects import (
 from .limit_revalidation import _revalidate_limits_under_lock as _revalidate_limits_under_lock
 from .projector import apply_events, materialize, projection_summary, state_tasks
 from .provenance import resolve_runner
-from .runtime_policy import is_blocked_by_max_attempts
+from .runtime_policy import is_blocked_by_max_attempts, load_policy, validate_runner_id
 from .seeds import all_tasks_done
 from .snapshot import load_verified_replay
 from .store_runtime import (
@@ -31,6 +31,7 @@ from .store_runtime import (
     parse_event_store,
 )
 from .submission_rejections import record_submission_rejection, revalidate_submission
+from .task_readiness import assert_task_ready
 from .utils import normalize_rel_path
 from .validator import (
     validate_agent_output,
@@ -198,15 +199,13 @@ class SubmissionMixin:
         if not task:
             raise ESAAError("TASK_NOT_FOUND", f"task_id not found: {task_id}")
         # R2: bloqueia se ja atingiu max_attempts
-        policy = self._policy()
+        policy = load_policy(self.root) if activity_event.get("action") == "claim" else self._policy()
         max_attempts = policy.get("attempt_limits", {}).get("max_attempts_per_task", 3)
         if is_blocked_by_max_attempts(events, task_id, max_attempts):
             raise ESAAError(
                 "MAX_ATTEMPTS_EXCEEDED", f"task {task_id} reached {max_attempts} penalizing rejections"
             )
         # G08/PROV-02: valida runner contra o registro do swarm quando strict
-        from .runtime_policy import validate_runner_id
-
         validate_runner_id(resolve_runner()["runner_id"], root=self.root, policy=policy)
         current_seq = next_event_seq(events)
         new_events: list[dict[str, Any]] = []
@@ -217,6 +216,7 @@ class SubmissionMixin:
             validated_event, file_updates = validate_agent_output(agent_output, schema, contract, task)
             if validated_event["action"] == "claim":
                 assert_claim_admissible(known_tasks, task)
+                assert_task_ready(task, policy)
             if validated_event["action"] == "complete" and task.get("executable_checks"):
                 ev_events = parse_event_store(self.root) if replay.used_snapshot else events
                 validate_evidence(self.root, ev_events, actor, agent_output)

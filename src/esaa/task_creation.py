@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import ESAAError
+from .task_readiness import assess
 from .validator import validate_boundary_grant, validate_g07_task_create_payload
 
 
@@ -77,9 +78,10 @@ def build_task_create_payload(
 def lint_task(
     root: Path, task_id: str, events: list[dict[str, Any]], tasks: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    """Structural checks only. Never execute a referenced program."""
+    """Check structure and task readiness. Never execute a referenced program."""
     from graphlib import CycleError, TopologicalSorter
 
+    from .runtime_policy import load_policy
     from .store import load_agent_contract
     from .validator import _validate_boundaries
     from .verification_config import validate_check_ids
@@ -95,7 +97,8 @@ def lint_task(
 
     if not t.get("description") or t["description"] == t.get("title"):
         report("description", "OBJECTIVE", "Describe expected behavior", "warning")
-    if not t.get("acceptance_criteria"):
+    readiness = assess(t, load_policy(root))
+    if any(g["code"] == "CRITERIA" for g in readiness["findings"]):
         report("acceptance_criteria", "CRITERIA", "Provide measurable acceptance criteria", "warning")
     graph: dict[str, list[str]] = {}
     pending = [task_id]
@@ -132,9 +135,13 @@ def lint_task(
             validate_check_ids(t["executable_checks"], events)
         except ESAAError as exc:
             report("executable_checks", exc.code, "Use configured check IDs")
+    if readiness["blocked"]:
+        codes = {g["code"] for g in readiness["findings"]}
+        findings = [f for f in findings if f["code"] not in codes] + readiness["findings"]
     return dict(
         task_id=task_id,
-        structural_only=True,
+        structural_only=False,
+        readiness=readiness,
         findings=findings,
-        valid=not any(f["severity"] == "error" for f in findings),
+        valid=not readiness["blocked"] and not any(f["severity"] == "error" for f in findings),
     )

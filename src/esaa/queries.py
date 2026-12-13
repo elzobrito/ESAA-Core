@@ -175,9 +175,9 @@ def resume(root: Path, actor: str, task_id: str | None = None, candidate: Any = 
 
 def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
     from .dispatch import filter_issues
-    from .file_effects import verify_artifact
     from .identity import last_transition_principal, project_registry, resolve_principal
     from .provenance import resolve_runner
+    from .review_evidence import artifact_matches, evidence_map
     from .runtime_policy import (
         assert_review_runner_separation,
         load_policy,
@@ -186,6 +186,7 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
         review_runner_separation_mode,
     )
     from .store import load_agent_contract, require_task
+    from .verification_candidate import cycle_id
     from .verification_results import find_result
 
     events = _events(root)
@@ -222,13 +223,12 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
         if event["action"] != "orchestrator.file.write" or event["event_seq"] < completed["event_seq"]:
             continue
         for effect in event["payload"]["effects"]:
-            artifact = effect.get("artifact_path")
             files.append(
                 dict(
                     path=effect["path"],
                     sha256=effect["after_sha256"],
                     declared=effect["path"] in outputs,
-                    artifact_verified=verify_artifact(root, artifact)[0] if artifact else None,
+                    artifact_verified=artifact_matches(root, effect),
                 )
             )
     declared = completed["payload"].get("verification", {})
@@ -240,6 +240,10 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
                 result["task_id"] != task_id
                 or result["status"] != "passed"
                 or not task.get("executable_checks")
+                or sorted(result["binding"]["checks"]) != sorted(task["executable_checks"])
+                or result["binding"]["task_id"] != task_id
+                or result["binding"]["actor"] != completed["actor"]
+                or result["binding"]["cycle"] != cycle_id(history, task_id)
             ):
                 raise ESAAError("VERIFICATION_FAILED", "unbound evidence")
             execution = dict(run_id=run, status="passed_at_completion", checks=result["binding"]["checks"])
@@ -262,14 +266,6 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
         observed=files,
         executed=execution,
         missing_outputs=sorted(set(outputs) - {f["path"] for f in files}),
-        criteria=[
-            dict(
-                criterion=c,
-                evidence_to_inspect=[f["path"] for f in files],
-                execution_id=run,
-                gap="manual_mapping_required",
-            )
-            for c in task.get("acceptance_criteria", [])
-        ],
+        **evidence_map(task, declared, files, execution),
         decision_required=True,
     )

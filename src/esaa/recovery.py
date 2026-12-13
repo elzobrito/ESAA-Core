@@ -159,6 +159,9 @@ _register(
         "ROADMAP_DIR_MISSING": ("check_owner_environment", "confirm_project_root"),
         "ROADMAP_NOT_FOUND": ("check_owner_environment", "locate_selected_roadmap"),
         "WRITE_PERMISSION": ("check_owner_environment", "check_store_write_permissions"),
+        "DOCKER_DAEMON_UNAVAILABLE": ("check_owner_environment", "check_docker_context_and_daemon_access"),
+        "DOCKER_IMAGE_UNAVAILABLE": ("check_owner_environment", "verify_local_pinned_image_access"),
+        "DOCKER_PROBE_TIMEOUT": ("check_owner_environment", "check_docker_latency"),
         "DOCKER_MISSING": ("check_owner_environment", "provision_verification_runtime"),
         "VERIFICATION_UNAVAILABLE": ("check_owner_environment", "check_isolated_executor"),
     },
@@ -223,6 +226,10 @@ _register(
         "SCHEMA_INVALID": ("dispatch-context", "validate_against_schema_slice"),
         "UNKNOWN_ACTION": ("dispatch-context", "select_supported_action"),
         "UNKNOWN_COMMAND": ("capabilities", "select_installed_command"),
+        "TASK_NOT_SELF_CONTAINED": ("task lint", "amend_task_before_claim"),
+        "VAGUE_CRITERION": ("validate_input", "specify_observable_result"),
+        "DUPLICATE_CRITERION": ("validate_input", "deduplicate_acceptance_criteria"),
+        "EXTERNAL_CONTEXT": ("validate_input", "embed_missing_decision"),
         "OBJECTIVE": ("validate_input", "describe_expected_behavior"),
         "CRITERIA": ("validate_input", "specify_measurable_criteria"),
         "UNKNOWN_TASK": ("validate_input", "resolve_dependency_id"),
@@ -341,8 +348,10 @@ def annotate_result(command: str, result: dict[str, Any]) -> None:
                 row.setdefault("error_code", "INPUT_INVALID")
         _annotate(result["results"], "error_code")
     if command == "doctor":
+        _annotate(result.get("findings", []))
         _annotate(list(result["operations"].values()), "reason")
     if command == "task lint":
+        _annotate(result.get("readiness", {}).get("findings", []))
         _annotate(result["findings"])
     if command == "verify":
         _annotate(result.get("warnings", []))

@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2746,
-      "projection_hash_sha256": "473de2805ce0b2606fcd45bcf3a763af9e28d813031eb7137986aa198753c8c2",
+      "last_event_seq": 2817,
+      "projection_hash_sha256": "3ab9795fc66ea89aa0b1a376b117194a7e4ed217ca8041f2fea6fd90275aba91",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-13T14:07:19Z"
+    "updated_at": "2026-12-13T20:35:18Z"
   },
   "project": {
     "name": "esaa-core",
@@ -7162,15 +7162,391 @@
         ]
       },
       "completed_at": "2026-12-13T14:07:19Z"
+    },
+    {
+      "task_id": "CAP36-01",
+      "task_kind": "impl",
+      "title": "Avaliar capacidades do ator e do runner no estado atual",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Descoberta de capacidades efetivas para modelos. Ampliar capabilities para identificar ator, restrições de runner, operação e tarefa. Avaliar intenção exata com as regras reais sem gravação, separar papel de autorização efetiva e sinalizar estado incerto. Preservar formato sem ator, não revelar credenciais nem sugerir decisão. Testar políticas, bloqueios e identidade assinada. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/admission.py, identity.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "REL-ESAA-050B36"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/capabilities.py",
+          "tests/test_cap36.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T19:46:47Z",
+      "verification": {
+        "checks": [
+          "Consulta capabilities por ator, runner, tarefa, operação e candidato. Avaliação por admissão/dry-run, separação do gate de operador, alias e assinatura, rejeição de revisão vencida, sem execução externa. 9 testes novos, 11 de compatibilidade, Ruff Black mypy OK."
+        ]
+      },
+      "completed_at": "2026-12-13T19:50:13Z"
+    },
+    {
+      "task_id": "CAP36-02",
+      "task_kind": "qa",
+      "title": "Conferir previsão de autorização contra o runtime",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Descoberta de capacidades efetivas para modelos. Comparar respostas com execução em fixture isolada, testar estados e assinatura sem consumo de nonce. Documentar CLI, garantias e limites. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/admission.py, identity.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CAP36-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_cap36_cli.py",
+          "docs/qa/cap36.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T19:50:17Z",
+      "verification": {
+        "checks": [
+          "225 testes de regressão aprovados na coleta inicial. Sondagens adicionais de alias, issue e revisão vencida, CLI em processos independentes até done e diagnóstico real de CAP36-02 assinado. Ruff, Black e mypy OK. Evidências e limites em docs/qa/cap36.md."
+        ]
+      },
+      "completed_at": "2026-12-13T19:52:12Z"
+    },
+    {
+      "task_id": "DG36-01",
+      "task_kind": "impl",
+      "title": "Aprofundar diagnóstico preventivo do doctor",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Diagnóstico preventivo para modelos. Diagnosticar dependências reais de workspace, tarefa, runner e verificação. Distinguir resultados confirmados, indisponíveis e não inspecionados. Preservar canais e formato legado. Probes com tempo limitado e sem executar checks, alterar dados ou imprimir credenciais. Testar falhas e recuperação. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/verification_config.py, cli_handlers.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "CAP36-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/diagnostics.py",
+          "src/esaa/recovery.py",
+          "tests/test_dg36.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T20:00:55Z",
+      "verification": {
+        "checks": [
+          "40 testes passaram com CAP36, recuperação, CLI e camadas. Daemon real disponível e catálogo inativo detectado. Falhas simuladas de daemon, imagem e timeout, dependências e consulta passiva."
+        ]
+      },
+      "completed_at": "2026-12-13T20:03:36Z"
+    },
+    {
+      "task_id": "DG36-02",
+      "task_kind": "qa",
+      "title": "Validar diagnóstico preventivo antes da escrita",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Diagnóstico preventivo para modelos. Conferir CLI em fixtures e projeto, simular dependências indisponíveis, isolamento e recuperação, comparar previsões e documentar uso e limites. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/verification_config.py, cli_handlers.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "DG36-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_dg36_cli.py",
+          "docs/qa/dg36.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T20:03:42Z",
+      "verification": {
+        "checks": [
+          "3 testes QA passaram. Claim e dry-run confirmaram DEPENDENCY_NOT_DONE e LOCK_VIOLATION. Runner strict bloqueado. Docker real disponível, VERIFICATION_NOT_ENABLED isolado, SHA-256 do log preservado."
+        ]
+      },
+      "completed_at": "2026-12-13T20:05:02Z"
+    },
+    {
+      "task_id": "SS36-01",
+      "task_kind": "impl",
+      "title": "Avaliar autossuficiência antes de claim",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Autossuficiência das tarefas para modelos. Detectar objetivos vagos, contexto externo, escopo e critérios insuficientes com regras determinísticas. Integrar lint, elegibilidade, despacho, doctor e claim. Preservar modo compatível por padrão e testar bloqueio configurável sem penalizar tentativas. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/task_creation.py, admission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on. Aceite: pytest comprova bloqueio strict sem penalidade, compatibilidade advisory e claim após correção da descrição e dos outputs.",
+      "status": "done",
+      "depends_on": [
+        "DG36-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/task_creation.py",
+          "src/esaa/task_readiness.py",
+          "src/esaa/admission.py",
+          "src/esaa/execution.py",
+          "src/esaa/submission.py",
+          "src/esaa/diagnostics.py",
+          "src/esaa/recovery.py",
+          "src/esaa/reject_codes.py",
+          "src/esaa/templates/runtime_policy.schema.json",
+          "tests/test_ss36.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T20:12:39Z",
+      "verification": {
+        "checks": [
+          "72 testes de política, dependências, recovery e lint passaram, mais 2 de run serial e paralelo. Mypy limpo em 90 fontes. Regra strict revalida política e rejeita claim sem penalizar. Compatibilidade advisory e Aceite inline."
+        ]
+      },
+      "completed_at": "2026-12-13T20:13:32Z"
+    },
+    {
+      "task_id": "SS36-02",
+      "task_kind": "qa",
+      "title": "Conferir gate de autossuficiência",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Autossuficiência das tarefas para modelos. Comparar previsão, bloqueio real e liberação após correção em fixture. Validar compatibilidade, limites e documentar uso. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, instalação, publicação ou outras frentes. Consultar src/esaa/task_creation.py, admission.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on. Aceite: pytest comprova bloqueio strict sem penalidade, compatibilidade advisory e claim após correção da descrição e dos outputs.",
+      "status": "done",
+      "depends_on": [
+        "SS36-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_ss36_cli.py",
+          "docs/qa/ss36.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T20:13:38Z",
+      "verification": {
+        "checks": [
+          "CLI validada em dois cenários. Strict concorda com doctor e capabilities, rejeita sem gravar, libera após amend. Advisory aceita tarefa com alertas. Regressão intermediária de 133 testes aprovada."
+        ]
+      },
+      "completed_at": "2026-12-13T20:14:43Z"
+    },
+    {
+      "task_id": "EV36-01",
+      "task_kind": "impl",
+      "title": "Vincular evidências por critério de aceite",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Revisão por critério para modelos. Permitir referências explícitas a arquivos, checks executados e relatos em complete. Aceite: review-context e dispatch distinguem evidência verificável, declarada, ausente e inválida por critério da entrega atual, sem sugerir decisão. Preservar contratos anteriores. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, arquivos externos ao escopo ou outras frentes. Consultar src/esaa/queries.py, verification_gate.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "SS36-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/queries.py",
+          "src/esaa/review_evidence.py",
+          "src/esaa/task_readiness.py",
+          "src/esaa/cli.py",
+          "tests/test_ev36.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T20:17:11Z",
+      "verification": {
+        "checks": [
+          "11 testes passaram. Mypy validou 91 módulos. Evidências mistas, referência inválida e execução vinculada à entrega cobertas.",
+          "AC1:note:11 testes passaram. Mypy validou 91 módulos. Evidências mistas, referência inválida e execução vinculada à entrega cobertas.",
+          "AC1:file:src/esaa/queries.py",
+          "AC1:file:src/esaa/review_evidence.py",
+          "AC1:file:src/esaa/task_readiness.py",
+          "AC1:file:src/esaa/cli.py",
+          "AC1:file:tests/test_ev36.py"
+        ]
+      },
+      "completed_at": "2026-12-13T20:18:41Z"
+    },
+    {
+      "task_id": "EV36-02",
+      "task_kind": "qa",
+      "title": "Validar rastreabilidade da revisão",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Revisão por critério para modelos. Testar CLI, isolamento por entrega e adulteração. Aceite: testes distinguem evidências por critério e documentação orienta uso e limites. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, arquivos externos ao escopo ou outras frentes. Consultar src/esaa/queries.py, verification_gate.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "EV36-01"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "tests/test_ev36_cli.py",
+          "docs/qa/ev36.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T20:18:46Z",
+      "verification": {
+        "checks": [
+          "Testes de reentrega sem reaproveitar evidência anterior, artefato adulterado e links individuais passaram. Regressão binária corrigida no HF-ISS-EV36-BIN.",
+          "AC1:note:Testes de reentrega sem reaproveitar evidência anterior, artefato adulterado e links individuais passaram. Regressão binária corrigida no HF-ISS-EV36-BIN.",
+          "AC1:file:tests/test_ev36_cli.py",
+          "AC1:file:docs/qa/ev36.md"
+        ]
+      },
+      "completed_at": "2026-12-13T20:21:18Z"
+    },
+    {
+      "task_id": "EV36-03",
+      "task_kind": "impl",
+      "title": "Preparar versão 0.5.0b37",
+      "description": "ESAA-Core 0.5.0b36, raiz /home/elzobrito/desenvolvimento/ESAA-Core. Revisão por critério para modelos. Integrar CAP36, DG36, SS36 e EV36. Aceite: versão e changelog coerentes, testes e build validados antes de commit, push e publicação autorizados. Escopo de escrita exclusivo nos outputs relativos à raiz. Sem mudar contratos ativos, arquivos externos ao escopo ou outras frentes. Consultar src/esaa/queries.py, verification_gate.py e cli.py. Validar pytest, Ruff e Black. Fixtures descartáveis e sem credenciais reais. Dependências conforme depends_on.",
+      "status": "done",
+      "depends_on": [
+        "EV36-02"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/constants.py",
+          "readme.md",
+          "CHANGELOG.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "readme.md",
+        "CHANGELOG.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T20:21:23Z",
+      "verification": {
+        "checks": [
+          "1196 passaram, 5 ignorados, 90.10% de cobertura. Ruff, Black, mypy e twine check strict passaram. Instalações limpas de wheel em 3.11 a 3.14 e sdist em 3.14 confirmaram ciclo até done.",
+          "AC1:note:1196 passaram, 5 ignorados, 90.10% de cobertura. Ruff, Black, mypy e twine check strict passaram. Instalações limpas de wheel em 3.11 a 3.14 e sdist em 3.14 confirmaram ciclo até done.",
+          "AC1:file:src/esaa/constants.py",
+          "AC1:file:readme.md",
+          "AC1:file:CHANGELOG.md"
+        ]
+      },
+      "completed_at": "2026-12-13T20:35:18Z"
+    },
+    {
+      "task_id": "HF-ISS-EV36-BIN",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-EV36-BIN",
+      "description": "Corrigir verificação de artefatos binários em /home/elzobrito/desenvolvimento/ESAA-Core nos dois outputs autorizados. Aceite: reconhecer blob válido, recusar hash ou caminho adulterado.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-EV36-BIN"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/review_evidence.py",
+          "tests/test_ev36_binary.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-EV36-BIN",
+      "fixes": "EV36-01",
+      "scope_patch": [
+        "src/esaa/review_evidence.py",
+        "tests/test_ev36_binary.py"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T20:20:41Z",
+      "verification": {
+        "checks": [
+          "7 testes passaram. Blob íntegro reconhecido, caminho divergente e blob adulterado recusados. Mypy limpo.",
+          "AC1:note:7 testes passaram. Blob íntegro reconhecido, caminho divergente e blob adulterado recusados. Mypy limpo.",
+          "AC1:file:src/esaa/review_evidence.py",
+          "AC1:file:tests/test_ev36_binary.py",
+          "unit",
+          "regression"
+        ]
+      },
+      "completed_at": "2026-12-13T20:21:01Z"
+    },
+    {
+      "task_id": "HF-ISS-SS36-SIZE",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-SS36-SIZE",
+      "description": "Apply a minimal hotfix to resolve issue ISS-SS36-SIZE without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-SS36-SIZE"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/submission.py",
+          "src/esaa/task_readiness.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-SS36-SIZE",
+      "fixes": "SS36-01",
+      "scope_patch": [
+        "src/esaa/submission.py",
+        "src/esaa/task_readiness.py"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T20:27:27Z",
+      "verification": {
+        "checks": [
+          "21 testes passaram com módulo submission reduzido a 499 linhas. Mantido bloqueio strict e fluxo advisory.",
+          "AC1:note:21 testes passaram com módulo submission reduzido a 499 linhas. Mantido bloqueio strict e fluxo advisory.",
+          "AC1:file:src/esaa/submission.py",
+          "AC1:file:src/esaa/task_readiness.py",
+          "unit",
+          "regression"
+        ]
+      },
+      "completed_at": "2026-12-13T20:28:06Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 209
+      "done": 220
     },
     "by_kind": {
-      "impl": 138,
-      "qa": 40,
+      "impl": 145,
+      "qa": 44,
       "spec": 31
     }
   }

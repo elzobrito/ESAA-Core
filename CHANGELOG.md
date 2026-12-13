@@ -1,5 +1,12 @@
 # Unreleased
 
+## 0.5.0b37
+
+- Check effective actor and runner capabilities with optional candidate admission.
+- Diagnose task dependencies and local verification prerequisites with doctor and optional --probe-docker.
+- Surface task readiness in lint and dispatch. Set task_readiness to strict to block incomplete claims. The default is advisory.
+- Map acceptance criteria to delivery artifacts, executable checks and declarations in review-context. Preserve explicit QA decisions.
+
 ## 0.5.0b36
 
 - Evaluate dispatch prerequisites against current task state, actor, policy and candidate. Guard submissions with --if-context.

@@ -23,6 +23,7 @@ from .runtime_policy import (
     runner_validation_mode,
     validate_runner_id,
 )
+from .task_readiness import assess as assess_readiness
 from .task_resource_limits import resolve_task_limits
 from .validator import resource_limits_from_policy
 from .verification_candidate import prepare_candidate
@@ -193,6 +194,11 @@ def assess(
         admission.update(status="blocked", next_operation="request_operator")
         ctx.update(next_operation="request_operator", missing_inputs=[])
         return ctx
+    if action == "claim":
+        readiness = assess_readiness(task, policy)
+        ctx["task_readiness"] = readiness
+        if readiness["blocked"]:
+            a.require("task_readiness", "task", readiness["code"], operation="task lint")
     if ctx["source"] != "event_store":
         a.require("task", "source", "TASK_NOT_FOUND", status="unknown", operation="inspect_plugin")
     try:

@@ -9,13 +9,20 @@ alterar, revise a entrega e reconstrua o estado do projeto a partir do históric
 
 [Experimentar](#experimente-um-hotfix) · [Documentação](#documentação-sob-demanda) · [Artigo](https://arxiv.org/abs/2602.23193) · [PyPI](https://pypi.org/project/esaa-core/)
 
+## Operação por agentes
+
+Antes do claim, consulte [capacidades do agente](docs/qa/cap36.md),
+[diagnóstico preventivo](docs/qa/dg36.md) e [autossuficiência da tarefa](docs/qa/ss36.md).
+Na entrega, associe cada critério aos arquivos e verificações correspondentes.
+Veja [revisão por evidências](docs/qa/ev36.md).
+
 ## Experimente um hotfix
 
 A demonstração usa um workspace temporário. Ela registra uma issue, cria uma
 tarefa de correção, aplica o arquivo pelo Orchestrator e passa pela revisão.
 
 ```bash
-python -m pip install esaa-core==0.5.0b36
+python -m pip install esaa-core==0.5.0b37
 python -m esaa scenario hotfix
 ```
 

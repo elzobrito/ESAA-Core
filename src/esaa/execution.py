@@ -26,6 +26,7 @@ from .seeds import (
 )
 from .snapshot import load_verified_replay
 from .store_runtime import load_agent_contract, load_agent_result_schema, next_event_seq, parse_event_store
+from .task_readiness import assess
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -78,6 +79,7 @@ def build_eligibility(
     ]
     elig = []
 
+    insufficient = []
     for t in list_eligible_tasks(tasks):
         if is_blocked_by_max_attempts(events, t["task_id"], max_attempts):
             continue
@@ -85,6 +87,9 @@ def build_eligibility(
         if is_in_cooldown(events, t["task_id"], now, cooldown):
             continue
 
+        if policy.get("task_readiness") == "strict" and assess(t, policy)["blocked"]:
+            insufficient.append(t["task_id"])
+            continue
         elig.append(t)
 
     groups = parallel_groups(elig)
@@ -93,6 +98,7 @@ def build_eligibility(
 
     return {
         "last_event_seq": roadmap["meta"]["run"]["last_event_seq"],
+        **({"insufficient_tasks": insufficient} if insufficient else {}),
         "eligible_count": len(elig),
         "stale_claims": stale_claims,
         "max_parallel": max_parallel,
@@ -148,7 +154,7 @@ class ExecutionMixin:
     def eligible(self) -> dict[str, Any]:
         replay = load_verified_replay(self.root)
         roadmap, _, _ = finalize_views(replay.state)
-        return build_eligibility(self.root, replay.effective_events, roadmap, policy=self._policy())
+        return build_eligibility(self.root, replay.effective_events, roadmap, policy=load_policy(self.root))
 
     def run(self, steps: int | None = 1, dry_run: bool = False, parallel: int = 1) -> dict[str, Any]:
 
@@ -165,7 +171,7 @@ class ExecutionMixin:
         schema = load_agent_result_schema(self.root)
         project_profile = project_profile_view(events)
 
-        policy = self._policy()
+        policy = load_policy(self.root)
 
         max_attempts = policy.get("attempt_limits", {}).get("max_attempts_per_task", 3)
 
@@ -201,10 +207,19 @@ class ExecutionMixin:
 
             # R2: filtra elegiveis por attempt_lifecycle
 
+            statuses = {t["task_id"]: t["status"] for t in effective_tasks}
             candidates = [
                 t
                 for t in effective_roadmap["tasks"]
                 if not is_blocked_by_max_attempts(events + new_events, t["task_id"], max_attempts)
+                and not (
+                    t["status"] == "todo"
+                    and policy.get("task_readiness") == "strict"
+                    and (
+                        assess(t, policy)["blocked"]
+                        or any(statuses.get(dep) != "done" for dep in t.get("depends_on", []))
+                    )
+                )
                 and not is_in_cooldown(events + new_events, t["task_id"], now, cooldown)
             ]
 

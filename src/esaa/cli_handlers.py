@@ -544,7 +544,9 @@ def _task_lint(ctx: CliContext) -> dict[str, Any]:
 def _capabilities(ctx: CliContext) -> dict[str, Any]:
     import hashlib
 
+    from .capabilities import OPERATOR_COMMANDS, effective
     from .constants import PACKAGE_VERSION, PROTOCOL_VERSION, SCHEMA_VERSION
+    from .context_guard import contract_digest
     from .identity import project_registry
     from .runtime_policy import (
         load_policy,
@@ -564,9 +566,28 @@ def _capabilities(ctx: CliContext) -> dict[str, Any]:
         identity_mode="unknown",
         verification_enabled=None,
     )
+    args = ctx.args
+    actor = getattr(args, "actor", None)
+    if args.command == "capabilities":
+        if not actor and (args.operation or args.task_id or args.authorization or args.candidate):
+            raise ESAAError(INPUT_INVALID, "Scoped capabilities require --actor")
+        if actor and (
+            not actor.strip()
+            or (
+                (args.authorization or args.candidate)
+                and (not args.task_id or args.operation in OPERATOR_COMMANDS)
+            )
+            or args.authorization == args.candidate == "-"
+        ):
+            raise ESAAError(
+                INPUT_INVALID, "Provide an actor and one task for the input. Only one input can use stdin."
+            )
+        if actor:
+            result["can_execute"] = False
     try:
         import yaml
 
+        revision = contract_digest(ctx.root) if actor else ""
         contract = load_agent_contract(ctx.root)
         schema = load_agent_result_schema(ctx.root)
         policy = load_policy(ctx.root)
@@ -581,64 +602,36 @@ def _capabilities(ctx: CliContext) -> dict[str, Any]:
             identity_mode="signed" if registry["active"] else "declared",
             verification_enabled=any(e["action"] == "verification.configure" for e in events),
         )
+        if actor:
+            candidate = read_json_arg(args.candidate) if args.candidate else None
+            if args.candidate and not isinstance(candidate, dict):
+                raise ESAAError(INPUT_INVALID, "A JSON object is required")
+            auth = read_authorization(args.authorization) if args.authorization else None
+            result.update(
+                effective(
+                    ctx.root,
+                    events,
+                    policy,
+                    registry,
+                    actor,
+                    args.task_id,
+                    args.operation,
+                    candidate if isinstance(candidate, dict) else None,
+                    auth,
+                    revision,
+                )
+            )
     except (ESAAError, OSError, ValueError, yaml.YAMLError) as exc:
         result.update(status="blocked", error_code=getattr(exc, "code", "WORKSPACE_INVALID"))
     return result
 
 
 def _doctor(ctx: CliContext) -> dict[str, Any]:
-    import shutil
+    from .diagnostics import diagnose
 
-    from .projection_check import compare_projections
-    from .projector import materialize
-
-    caps = _capabilities(ctx)
-    reason = caps.get("error_code")
-    directory = ctx.root / ".roadmap"
-    if not reason:
-        try:
-            events = parse_event_store(ctx.root)
-            views = dict(
-                zip(("roadmap.json", "issues.json", "lessons.json"), materialize(events), strict=True)
-            )
-            if compare_projections(ctx.root, views, ignore_updated_at=not events)["divergent"]:
-                reason = "PROJECTION_DRIFT"
-        except (ESAAError, OSError, ValueError) as exc:
-            reason = getattr(exc, "code", "WORKSPACE_INVALID")
-    write_error = reason or (
-        None
-        if os.access(directory, os.W_OK | os.X_OK) and os.access(directory / "activity.jsonl", os.W_OK)
-        else "WRITE_PERMISSION"
-    )
-    docker = bool(shutil.which("docker"))
-    check_error = (
-        write_error
-        or ("VERIFICATION_NOT_ENABLED" if not caps["verification_enabled"] else None)
-        or (None if docker else "DOCKER_MISSING")
-    )
-
-    def check(error: str | None) -> dict[str, Any]:
-        return dict(
-            blocked=bool(error),
-            reason=error,
-            requires_operator=bool(error),
-            next_step=(
-                ("inspect_projection" if error == "PROJECTION_DRIFT" else "check_environment")
-                if error
-                else "check_authorization"
-            ),
-        )
-
-    return dict(
-        status="blocked" if write_error else "ok",
-        capabilities=caps,
-        docker_installed=docker,
-        operations={
-            "dispatch-context": check(reason),
-            "submit": check(write_error),
-            "verification run": check(check_error),
-        },
-    )
+    if any(value is not None and not value.strip() for value in (ctx.args.actor, ctx.args.task_id)):
+        raise ESAAError(INPUT_INVALID, "Doctor scope cannot be blank")
+    return diagnose(ctx.root, _capabilities(ctx), ctx.args.task_id, ctx.args.actor, ctx.args.probe_docker)
 
 
 def _resume(ctx: CliContext) -> dict[str, Any]:

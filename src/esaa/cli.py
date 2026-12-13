@@ -13,6 +13,7 @@ import yaml
 from jsonschema.exceptions import SchemaError
 
 from .adapters.http_llm import HttpLlmAdapter
+from .capabilities import OPERATIONS
 from .cli_handlers import CliContext, command_path, dispatch_cli
 from .constants import ESAA_VERSION, PACKAGE_VERSION, PROTOCOL_VERSION, SCHEMA_VERSION
 from .context_cache import reference_contexts
@@ -190,7 +191,11 @@ Exit codes:
     cmd_complete.add_argument("--notes", default=None, help="optional completion notes")
     cmd_complete.add_argument("--execution-id", default=None, help="optional verification execution id")
     cmd_complete.add_argument(
-        "--check", action="append", dest="checks", required=True, help="verification check passed; repeatable"
+        "--check",
+        action="append",
+        dest="checks",
+        required=True,
+        help="verification check or link AC1:file:path, AC1:run:id, AC1:note:text (repeatable)",
     )
     cmd_complete.add_argument("--file-updates", default=None, help="JSON array file, or '-' for stdin")
     cmd_complete.add_argument("--issue-id", default=None, help="related issue identifier if applicable")
@@ -312,10 +317,21 @@ Exit codes:
     cmd_state = sub.add_parser("state", help="show deterministic task state and expected action")
     cmd_state.add_argument("task_id", help="target task identifier")
 
-    sub.add_parser(
+    caps = sub.add_parser(
         "capabilities", help="Describe runtime features and active policy without granting authority"
     )
-    sub.add_parser("doctor", help="Diagnose prerequisites without writing or repairing")
+    caps.add_argument("--actor", help="evaluate the presented actor or registered alias")
+    caps.add_argument("--task-id", help="evaluate the current task transition")
+    caps.add_argument("--operation", choices=OPERATIONS, help="check a specific operation or operator gate")
+    caps.add_argument("--candidate", help="agent.result JSON file or - for stdin")
+    caps.add_argument("--authorization", help="signed authorization JSON file or - for stdin")
+    doctor = sub.add_parser("doctor", help="Diagnose prerequisites without writing or repairing")
+    doctor.add_argument("--task-id", help="Check dependencies and selected verification checks")
+    doctor.add_argument("--actor", help="Check actor and runner for the next task action")
+    doctor.add_argument(
+        "--probe-docker", action="store_true", help="Query Docker and inspect pinned images without pulling"
+    )
+    doctor.set_defaults(operation=None, candidate=None, authorization=None)
     resume = sub.add_parser("resume", help="reconstruct persisted work for an actor")
     resume.add_argument("--actor", required=True, help="assigned actor")
     resume.add_argument("--task-id", help="one task including finished work")

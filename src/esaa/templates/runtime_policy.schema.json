@@ -6,6 +6,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "task_readiness": {"enum": ["advisory", "strict"], "default": "advisory"},
     "version": {
       "type": "string",
       "x-esaa-metadata": true,
