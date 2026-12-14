@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2904,
-      "projection_hash_sha256": "de6837d2d0bcc564de3f69e4919fd51f1312e7960abb68066183cb5aafe2afd6",
+      "last_event_seq": 2909,
+      "projection_hash_sha256": "45227e2d6aa9f5bf98160e9a9d6aa11a54653a27e6f38af4a3360a67a598aa96",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-14T17:54:45Z"
+    "updated_at": "2026-12-14T20:50:44Z"
   },
   "project": {
     "name": "esaa-core",
@@ -8277,14 +8277,53 @@
         ]
       },
       "completed_at": "2026-12-14T17:54:21Z"
+    },
+    {
+      "task_id": "DOC-B39-README",
+      "task_kind": "impl",
+      "title": "Polimento editorial do readme.md para a 0.5.0b39",
+      "description": "Em /home/elzobrito/desenvolvimento/ESAA-Core/readme.md: (1) atualizar tabela de codigos de saida na linha 83 para refletir cadeia bloqueada ou rompida em verify --chain; (2) trocar referencias 'Na b38'/'A b38' nas linhas 92, 131 e 147 para 'Desde a b38'; (3) citar na secao Quickstart que init sem bootstrap emite GOVERNANCE_FILES_MISSING com recuperacao run_bootstrap.",
+      "status": "done",
+      "depends_on": [
+        "REL-ESAA-050B39"
+      ],
+      "targets": [
+        "readme.md"
+      ],
+      "outputs": {
+        "files": [
+          "readme.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "readme.md"
+      ],
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "readme.md reflete cadeia bloqueada ou rompida no codigo 2, usa 'Desde a b38' e menciona GOVERNANCE_FILES_MISSING no Quickstart",
+        "tests/test_public_beta_release.py e esaa verify --full passam"
+      ],
+      "required_review_mode": "docs",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T20:50:31Z",
+      "verification": {
+        "checks": [
+          "AC1:file:readme.md",
+          "AC2:note:validacao executada com tests/test_public_beta_release.py e esaa verify --full"
+        ]
+      },
+      "completed_at": "2026-12-14T20:50:44Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 237
+      "done": 238
     },
     "by_kind": {
-      "impl": 161,
+      "impl": 162,
       "qa": 45,
       "spec": 31
     }

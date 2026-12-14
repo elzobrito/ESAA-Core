@@ -62,7 +62,7 @@ O Orchestrator aplica os efeitos aceitos e registra as transições. O históric
 
 Na pasta `esaa-demo` preparada acima, inicialize o histórico do projeto.
 Para começar em outra pasta nova, execute primeiro `esaa bootstrap --profile public`
-nela. Substitua `codex` pelo identificador do runner que executa o comando.
+nela (sem o `bootstrap`, o `init` avisa e o uso posterior retorna `GOVERNANCE_FILES_MISSING` com recuperação `run_bootstrap`). Substitua `codex` pelo identificador do runner que executa o comando.
 
 ```bash
 esaa --runner codex init
@@ -80,7 +80,7 @@ somente para leitura. O comando `verify` confere as projeções com o histórico
 | --- | --- |
 | `0` | Comando concluído. Em consultas, confira também o estado retornado. |
 | `1` | Erro de domínio, entrada, ambiente ou execução da CLI. |
-| `2` | Argumentos inválidos, divergência ou corrupção detectada por `status` ou `verify`, verificação bloqueada em `verify`, cadeia rompida ou execução de `verification run` sem sucesso. |
+| `2` | Argumentos inválidos, divergência ou corrupção detectada por `status` ou `verify`, verificação bloqueada em `verify`, cadeia bloqueada ou rompida (`verify --chain`) ou execução de `verification run` sem sucesso. |
 
 ## Operação por agentes
 
@@ -89,7 +89,7 @@ o [diagnóstico preventivo](docs/qa/dg36.md) e a [autossuficiência da tarefa](d
 Na entrega, associe cada critério aos arquivos e verificações correspondentes.
 Veja [revisão por evidências](docs/qa/ev36.md).
 
-Na b38, o `complete` registra os hashes SHA-256 das saídas disponíveis e, quando
+Desde a b38, o `complete` registra os hashes SHA-256 das saídas disponíveis e, quando
 possível, o HEAD e a presença de alterações locais antes da aplicação dos arquivos.
 Esse HEAD identifica a base observada. O commit que incorpora a entrega pode vir depois.
 
@@ -128,7 +128,7 @@ esaa --runner human-terminal contract revert --from CAMINHO_DO_BACKUP --dry-run
 ```
 
 Após conferir o plano, retire `--dry-run` para restaurar e execute `esaa verify --full`.
-A b38 recusa backups sem manifesto verificável e a reversão que invalidaria tarefas atuais.
+Desde a b38, o comando recusa backups sem manifesto verificável e a reversão que invalidaria tarefas atuais.
 Veja os [resultados da validação da b38](docs/qa/b38-results.md).
 
 ## Garantias por modo
@@ -144,7 +144,7 @@ O perfil público usa os padrões abaixo. A política fica em
 | Comandos de operador | A validação de runner é permissiva. | Em `runner_validation: "strict"`, operações reservadas ao operador exigem runner registrado como `kind: human`. |
 | Integridade | `verify` compara as projeções com o histórico. | `chain init` encadeia os eventos por hash. A identidade assinada usa uma referência de confiança externa ao workspace. |
 
-Na b38, com identidade assinada, o revisor precisa ter um principal diferente
+Desde a b38, com identidade assinada, o revisor precisa ter um principal diferente
 dos responsáveis pelo `claim` e pelo `complete`. O mesmo runner pode operar
 principais distintos. A assinatura, por si só, não comprova revisão independente.
 Consulte o [modelo de ameaças](docs/security/threat-model.md).
