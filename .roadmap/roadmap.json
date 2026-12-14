@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2857,
-      "projection_hash_sha256": "ac6362dd79aeaf95eb6c2a2d33b53abb8483290836ad3aeeff337238e2f02a83",
+      "last_event_seq": 2862,
+      "projection_hash_sha256": "1795ffd895c9313bf2bb655a21f48ee4d0b8b0e578c449c6db4ae4d1d2e67855",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-14T01:02:39Z"
+    "updated_at": "2026-12-14T01:18:04Z"
   },
   "project": {
     "name": "esaa-core",
@@ -7838,14 +7838,46 @@
         ]
       },
       "completed_at": "2026-12-14T01:02:39Z"
+    },
+    {
+      "task_id": "DOC-B38-README",
+      "task_kind": "impl",
+      "title": "Corrigir README da b38",
+      "description": "Em /home/elzobrito/desenvolvimento/ESAA-Core, atualizar apenas readme.md com instalação pipx e venv, hotfix em pasta nova, migração, proveniência e limites da revisão assinada. Consultar src/esaa/cli.py e docs/qa/b38-results.md. Sem alterar contratos ou publicar. Aceite: validar exemplos em cópias temporárias com a b38, links e regressões de documentação.",
+      "status": "done",
+      "depends_on": [
+        "REL-ESAA-050B38"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "readme.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "readme.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T01:16:19Z",
+      "verification": {
+        "checks": [
+          "Validei links internos e âncoras, instalações isoladas pipx e venv na b38, saída JSON do hotfix, início sem tarefas, simulação, migração, reversão e verify --full em fixture legada.",
+          "AC1:note:Validei links internos e âncoras, instalações isoladas pipx e venv na b38, saída JSON do hotfix, início sem tarefas, simulação, migração, reversão e verify --full em fixture legada.",
+          "AC1:file:readme.md"
+        ]
+      },
+      "completed_at": "2026-12-14T01:18:04Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 228
+      "done": 229
     },
     "by_kind": {
-      "impl": 152,
+      "impl": 153,
       "qa": 45,
       "spec": 31
     }
