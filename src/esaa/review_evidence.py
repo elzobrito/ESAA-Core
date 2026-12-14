@@ -19,7 +19,12 @@ def artifact_matches(root: Path, effect: Row) -> bool | None:
     try:
         relative = effect["artifact_path"]
         path = root / relative
-        if path.is_symlink() or not path.resolve().is_relative_to((root / ARTIFACT_DIR).resolve()):
+        folder = root / ARTIFACT_DIR
+        if path.is_symlink() or path.parent != folder or folder.resolve() != root.resolve() / ARTIFACT_DIR:
+            return False
+        if not path.exists():
+            return None
+        if not path.is_file():
             return False
         artifact = read_artifact(root, relative)
         return all(artifact[key] == effect[key] for key in ("path", "after_sha256", "artifact_sha256"))
@@ -48,17 +53,26 @@ def evidence_map(task: Row, declared: Row, files: list[Row], execution: Row | No
         run = None
         for ref in refs:
             kind, _, value = ref.partition(":")
+            details: Row = {}
             status = "invalid"
             if kind == "file" and value in paths:
                 inspect.append(value)
-                verified = paths[value]["artifact_verified"]
-                status = "artifact_verified" if verified else "unavailable"
+                row = paths[value]
+                details = {
+                    k: row[k]
+                    for k in ("source", "expected_sha256", "observed_sha256", "checkout_matches", "integrity")
+                    if k in row
+                }
+                integrity = row.get(
+                    "integrity", "artifact_verified" if row["artifact_verified"] else "unavailable"
+                )
+                status = integrity if integrity in {"artifact_verified", "checkout_match"} else "unavailable"
             elif kind == "run" and passed and value in passed["checks"]:
                 status = "passed_at_completion"
                 run = passed["run_id"]
             elif kind == "note" and value.strip():
                 status = "declared"
-            evidence.append(dict(kind=kind, reference=value, status=status))
+            evidence.append(dict(kind=kind, reference=value, status=status, **details))
         states = {e["status"] for e in evidence}
         if not states:
             gap = "manual_mapping_required"
@@ -87,3 +101,58 @@ def evidence_map(task: Row, declared: Row, files: list[Row], execution: Row | No
             needs_attention=[r["criterion_id"] for r in rows if r["gap"]],
         ),
     )
+
+
+def delivery_integrity(root: Path, completed: Row, effects: list[Row], outputs: list[str]) -> Row:
+    """Correlate only recorded effects; a working tree match alone is not delivery."""
+    from .git_provenance import checkout_digest
+
+    delivery = completed.get("delivery", {})
+    recorded = {item["path"]: item for item in delivery.get("outputs", [])}
+    writes = {item["path"]: item for item in effects}
+    rows = []
+    for path in dict.fromkeys([*writes, *outputs, *recorded]):
+        entry = recorded.get(path, {})
+        effect = writes.get(path)
+        verified = artifact_matches(root, effect) if effect else None
+        expected = effect["after_sha256"] if effect else entry.get("sha256")
+        external = effect and effect.get("effect_scope") == "external"
+        current = dict(status="unavailable", sha256=None) if external else checkout_digest(root, path)
+        match = None
+        if expected and current["sha256"]:
+            match = expected == current["sha256"]
+        if delivery and (
+            (effect and (entry.get("source") != "effect" or expected != entry.get("sha256")))
+            or (not effect and entry.get("source") == "effect")
+        ):
+            status = "record_mismatch"
+        elif not effect:
+            status = "no_effect"
+        elif verified:
+            status = "artifact_verified"
+        elif verified is False:
+            status = "artifact_invalid"
+        elif match:
+            status = "checkout_match"
+        else:
+            status = "unavailable"
+        rows.append(
+            dict(
+                path=path,
+                declared=path in outputs,
+                has_effect=effect is not None,
+                sha256=expected,
+                expected_sha256=expected,
+                observed_sha256=current["sha256"],
+                checkout_status=current["status"],
+                checkout_matches=match,
+                artifact_verified=verified,
+                integrity=status,
+                source=(
+                    "artifact"
+                    if status == "artifact_verified"
+                    else "checkout" if status == "checkout_match" else "none"
+                ),
+            )
+        )
+    return dict(git=delivery.get("git", dict(status="unknown", dirty=None, base_commit=None)), outputs=rows)

@@ -18,6 +18,7 @@ from .file_effects import (
     compute_file_metadata,
     plan_file_updates,
 )
+from .git_provenance import attach_delivery
 from .limit_revalidation import _revalidate_limits_under_lock as _revalidate_limits_under_lock
 from .projector import apply_events, materialize, projection_summary, state_tasks
 from .provenance import resolve_runner
@@ -191,11 +192,7 @@ class SubmissionMixin:
         task_id = activity_event.get("task_id")
         if not task_id:
             raise ESAAError("SCHEMA_INVALID", "activity_event.task_id is required")
-        task = None
-        for t in known_tasks:
-            if t["task_id"] == task_id:
-                task = deepcopy(t)  # retrato anterior aos candidatos
-                break
+        task = next((deepcopy(t) for t in known_tasks if t["task_id"] == task_id), None)
         if not task:
             raise ESAAError("TASK_NOT_FOUND", f"task_id not found: {task_id}")
         # R2: bloqueia se ja atingiu max_attempts
@@ -262,6 +259,7 @@ class SubmissionMixin:
                 candidate_events.append(write_event)
                 apply_events(state, [write_event])
                 files_written += len(file_updates)
+            attach_delivery(self.root, agent_event, task, effects_for_result)
             if validated_event["action"] == "issue.report":
                 # M-03: validacao interna em build_hotfix_event (raise_on_invalid=True).
                 hotfix_event = build_hotfix_event(events + candidate_events, validated_event)
@@ -476,6 +474,7 @@ class SubmissionMixin:
             _ = materialize(events + new_events + candidate_events)
             files_written += len(file_updates)
             accepted_write_set = current_write_set
+        attach_delivery(self.root, agent_event, task, effects if file_updates else [])
         if activity_event["action"] == "issue.report":
             # M-03: validacao interna em build_hotfix_event (raise_on_invalid=True).
             hotfix_event = build_hotfix_event(events + new_events + candidate_events, activity_event)

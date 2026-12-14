@@ -106,6 +106,7 @@ _register(
         "CLEAR_REQUIRES_FORCE": ("request_operator", "obtain_explicit_clear_approval"),
         "INIT_BLOCKED": ("request_operator", "inspect_existing_governance"),
         "POLICY_INVALID": ("request_operator", "validate_runtime_policy"),
+        "CONTRACT_MIGRATION_REQUIRED": ("contract migrate --dry-run", "preview_additive_contract_migration"),
         "CONTRACT_MIGRATE_CONFLICT": ("request_operator", "compare_local_contract_changes"),
         "CONTRACT_MIGRATE_INVALID": ("request_operator", "validate_migration_source"),
         "BOOTSTRAP_MERGE_AMBIGUOUS": ("request_operator", "resolve_template_conflict"),

@@ -119,6 +119,7 @@ def _checkpoint(
     if delivered:
         row["last_delivery"] = dict(
             seq=delivered["event_seq"],
+            provenance=delivered.get("delivery"),
             verification=delivered["payload"].get("verification"),
             current_cycle=delivered["event_seq"] >= cycle,
         )

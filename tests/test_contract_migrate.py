@@ -32,7 +32,7 @@ def test_legacy_schema_rejects_binary_until_migrate(tmp_path):
     activity = (tmp_path / ".roadmap/activity.jsonl").read_bytes()
     roadmap = (tmp_path / ".roadmap/roadmap.json").read_bytes()
     dry = migrate_active_contracts(tmp_path, dry_run=True)
-    assert dry["status"] == "migrated"
+    assert dry["status"] == "dry_run"
     assert (tmp_path / ".roadmap/activity.jsonl").read_bytes() == activity
     result = migrate_active_contracts(tmp_path)
     assert result["status"] == "migrated"

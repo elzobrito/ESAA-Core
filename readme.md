@@ -22,7 +22,7 @@ A demonstração usa um workspace temporário. Ela registra uma issue, cria uma
 tarefa de correção, aplica o arquivo pelo Orchestrator e passa pela revisão.
 
 ```bash
-python -m pip install esaa-core==0.5.0b37
+python -m pip install esaa-core==0.5.0b38
 python -m esaa scenario hotfix
 ```
 

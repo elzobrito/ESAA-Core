@@ -561,7 +561,7 @@ Exit codes:
     )
     contract_sub = cmd_contract.add_subparsers(dest="contract_command", required=True)
     cmd_contract_migrate = contract_sub.add_parser(
-        "migrate", help="selectively add binary file_updates and resource_limits to active schemas"
+        "migrate", help="preview or add task metadata, review_mode, binary file_updates and resource_limits"
     )
     cmd_contract_migrate.add_argument(
         "--dry-run", action="store_true", help="preview without modifying files"
@@ -915,13 +915,20 @@ Exit codes:
     return parser
 
 
-def _report_cli_error(code: str, message: str, recovery: bool = False, command: str | None = None) -> int:
+def _report_cli_error(
+    code: str,
+    message: str,
+    recovery: bool = False,
+    command: str | None = None,
+    details: dict[str, Any] | None = None,
+) -> int:
     """RF08: one short JSON line; traceback is opt-in, including exception causes."""
     lines = message.splitlines()
     msg = lines[0] if lines else code
     if len(msg) > 200:
         msg = msg[:197] + "..."
     data: dict[str, Any] = {"error_code": code, "error_message": msg}
+    data.update(details or {})
     if recovery:
         data["recovery"] = recovery_hint(code, read_only=command in READS)
     print(json.dumps(data, ensure_ascii=True), file=sys.stderr)
@@ -1031,9 +1038,14 @@ def main(argv: list[str] | None = None) -> int:
         meta["error_code"] = "INVALID_ARGUMENT" if code != 0 else None
         raise
     except ESAAError as exc:
+        from .contract_diff import migration_error
+
+        details: dict[str, Any] = {}
+        if meta["root"] is not None:
+            exc, details = migration_error(meta["root"], exc)
         meta["error_code"] = exc.code
         meta["exit_code"] = _report_cli_error(
-            exc.code, exc.message, getattr(locals().get("args"), "recovery", False), meta["command"]
+            exc.code, exc.message, getattr(locals().get("args"), "recovery", False), meta["command"], details
         )
         return int(meta["exit_code"])
     except (json.JSONDecodeError, OSError, UnicodeError, yaml.YAMLError, SchemaError) as exc:

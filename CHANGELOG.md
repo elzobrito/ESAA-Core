@@ -1,5 +1,12 @@
 # Unreleased
 
+## 0.5.0b38
+
+- Compare active contracts with the bundled schemas and report missing, incompatible and customized fields. Migrate supported task metadata and review mode additively.
+- Return dry_run with separate planned and changed files for migration and revert previews. Validate backup integrity and reject unsafe restores. Backups without a manifest require manual inspection.
+- Record the Git base commit, working tree state and output hashes on completion when available.
+- Distinguish delivery artifacts from checkout matches and surface evidence integrity for each acceptance criterion. Older deliveries may lack Git metadata.
+
 ## 0.5.0b37
 
 - Check effective actor and runner capabilities with optional candidate admission.

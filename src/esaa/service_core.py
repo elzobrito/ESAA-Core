@@ -422,7 +422,7 @@ class ESAAServiceCore:
 
             path = "/".join(str(part) for part in error.absolute_path) or "<root>"
 
-            raise ESAAError("SCHEMA_INVALID", f"roadmap.schema.json {path}: {error.message}")
+            raise ESAAError("SCHEMA_INVALID", f"roadmap.schema.json {path}: {error.message}") from error
 
     def record_runner_metrics(self, payload: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
 

@@ -20,6 +20,33 @@
     "ts": { "type": "string", "minLength": 1 },
     "actor": { "type": "string", "minLength": 1 },
     "runner": { "type": ["object", "string", "null"] },
+    "delivery": {
+      "type": "object",
+      "required": ["version", "git", "outputs"],
+      "properties": {
+        "version": {"const": 1},
+        "git": {
+          "type": "object", "required": ["status", "base_commit", "dirty"],
+          "properties": {
+            "status": {"enum": ["observed", "unborn", "no_repository", "unavailable"]},
+            "base_commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"},
+            "dirty": {"type": ["boolean", "null"]}
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["path", "source", "status", "sha256"],
+            "properties": {
+              "path": {"type": "string"},
+              "source": {"enum": ["effect", "no_effect"]},
+              "status": {"enum": ["planned", "observed", "missing", "unavailable"]},
+              "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        }
+      }
+    },
     "reviewer_role": { "type": "string", "minLength": 1 },
     "prev_event_hash": { "type": ["string", "null"] },
     "event_hash": { "type": "string", "minLength": 1 },

@@ -177,7 +177,7 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
     from .dispatch import filter_issues
     from .identity import last_transition_principal, project_registry, resolve_principal
     from .provenance import resolve_runner
-    from .review_evidence import artifact_matches, evidence_map
+    from .review_evidence import delivery_integrity, evidence_map
     from .runtime_policy import (
         assert_review_runner_separation,
         load_policy,
@@ -217,20 +217,15 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
         raise ESAAError("REVIEW_ROLE_VIOLATION", "actor cannot review this task")
     history = [e for e in events if e["payload"].get("task_id") == task_id]
     completed = next(e for e in reversed(history) if e["action"] == "complete")
-    files = []
     outputs = task["outputs"]["files"]
-    for event in history:
-        if event["action"] != "orchestrator.file.write" or event["event_seq"] < completed["event_seq"]:
-            continue
-        for effect in event["payload"]["effects"]:
-            files.append(
-                dict(
-                    path=effect["path"],
-                    sha256=effect["after_sha256"],
-                    declared=effect["path"] in outputs,
-                    artifact_verified=artifact_matches(root, effect),
-                )
-            )
+    effects = [
+        effect
+        for event in history
+        if event["action"] == "orchestrator.file.write" and event["event_seq"] > completed["event_seq"]
+        for effect in event["payload"]["effects"]
+    ]
+    integrity = delivery_integrity(root, completed, effects, outputs)
+    files = [row for row in integrity["outputs"] if row["has_effect"]]
     declared = completed["payload"].get("verification", {})
     execution = None
     if run := declared.get("execution_id"):
@@ -264,6 +259,7 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
         issues=filter_issues(issues["issues"], task),
         declared=declared,
         observed=files,
+        delivery=integrity,
         executed=execution,
         missing_outputs=sorted(set(outputs) - {f["path"] for f in files}),
         **evidence_map(task, declared, files, execution),

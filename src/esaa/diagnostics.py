@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .claim_admission import claim_requirements
+from .contract_diff import diagnose_contracts
 from .errors import ESAAError
 from .projection_check import compare_projections
 from .projector import materialize
@@ -155,6 +156,7 @@ def diagnose(root: Path, caps: Row, task_id: str | None, actor: str | None, prob
     return dict(
         status="blocked" if operations[WRITE]["blocked"] else "ok",
         capabilities=caps,
+        contract_diff=diagnose_contracts(root),
         docker_installed=docker,
         docker=runtime,
         task_id=task_id,

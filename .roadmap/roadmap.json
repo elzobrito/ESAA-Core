@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2817,
-      "projection_hash_sha256": "3ab9795fc66ea89aa0b1a376b117194a7e4ed217ca8041f2fea6fd90275aba91",
+      "last_event_seq": 2857,
+      "projection_hash_sha256": "ac6362dd79aeaf95eb6c2a2d33b53abb8483290836ad3aeeff337238e2f02a83",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-13T20:35:18Z"
+    "updated_at": "2026-12-14T01:02:39Z"
   },
   "project": {
     "name": "esaa-core",
@@ -7538,15 +7538,315 @@
         ]
       },
       "completed_at": "2026-12-13T20:28:06Z"
+    },
+    {
+      "task_id": "B38-M1",
+      "task_kind": "impl",
+      "title": "Explicar divergências dos contratos ativos por campo",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Comparar agent_result.schema.json e roadmap.schema.json ativos com src/esaa/templates, inclusive definições inline e $defs. Hoje o migrador só cobre binary e resource_limits. Criar diff determinístico compartilhado pelo doctor e pelo planejamento de migração, reutilizável em M3. Identificar caminho JSON, motivo, ação segura e diferenças locais sem expor conteúdo sensível. Dependências: nenhuma. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Regressão em cópias isoladas dos schemas de /home/elzobrito/desenvolvimento/ESAA-Core/.roadmap e /home/elzobrito/desenvolvimento/elzobrito.github.io/.roadmap e em workspace limpo de bootstrap + init da versão candidata. Nunca escrever nos originais. Aceite: fields.missing, incompatible e customized discriminam os quatro campos acceptance_criteria, task_type, required_review_mode e review_mode ausentes no Core e blog, mais binary e resource_limits ausentes no blog. Fixture limpa fica sem migração. Extensões locais, conflitos e documentos inválidos são distinguíveis. Consultas preservam bytes e eventos.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/contract_diff.py",
+          "src/esaa/contract_migrate.py",
+          "src/esaa/diagnostics.py",
+          "tests/test_b38_m1.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T23:32:12Z",
+      "verification": {
+        "checks": [
+          "12 testes passaram. Dry-run isolado preservou todos os arquivos, detectou quatro ausências no Core, seis no blog e zero no init limpo.",
+          "AC1:note:12 testes passaram. Dry-run isolado preservou todos os arquivos, detectou quatro ausências no Core, seis no blog e zero no init limpo.",
+          "AC1:file:src/esaa/contract_diff.py",
+          "AC1:file:src/esaa/contract_migrate.py",
+          "AC1:file:src/esaa/diagnostics.py",
+          "AC1:file:tests/test_b38_m1.py"
+        ]
+      },
+      "completed_at": "2026-12-13T23:33:38Z"
+    },
+    {
+      "task_id": "B38-M2",
+      "task_kind": "impl",
+      "title": "Migrar campos ausentes sem sobrescrever personalizações",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Usar o diff de M1 para aplicar adições compatíveis em agent_result e roadmap, mantendo binary e resource_limits. Copiar definições e referências necessárias dos templates. Preservar campos, restrições e extensões locais. Validar os dois schemas e compatibilidade dos dados antes de gravar. Manter gates do operador, hashes e eventos de contrato. Dependências: B38-M1. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Regressão em cópias isoladas dos schemas de /home/elzobrito/desenvolvimento/ESAA-Core/.roadmap e /home/elzobrito/desenvolvimento/elzobrito.github.io/.roadmap e em workspace limpo de bootstrap + init da versão candidata. Nunca escrever nos originais. Aceite: Os dois casos legados passam a aceitar criação e alteração com task_type, acceptance_criteria e required_review_mode e revisão com review_mode. Conflito incompatível em um schema impede gravação parcial. Init limpo e segunda execução não alteram arquivos nem eventos.",
+      "status": "done",
+      "depends_on": [
+        "B38-M1"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/contract_migrate.py",
+          "src/esaa/contract_diff.py",
+          "tests/test_b38_m2.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T23:33:45Z",
+      "verification": {
+        "checks": [
+          "Seis testes passaram. Nas três fixtures isoladas, criação, alteração e revisão com campos estruturados chegaram a done. Personalização preservada e conflito sem escrita parcial.",
+          "AC1:note:Seis testes passaram. Nas três fixtures isoladas, criação, alteração e revisão com campos estruturados chegaram a done. Personalização preservada e conflito sem escrita parcial.",
+          "AC1:file:src/esaa/contract_migrate.py",
+          "AC1:file:tests/test_b38_m2.py"
+        ]
+      },
+      "completed_at": "2026-12-13T23:34:42Z"
+    },
+    {
+      "task_id": "B38-M3",
+      "task_kind": "impl",
+      "title": "Distinguir simulação de migração aplicada e orientar recuperação",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Compartilhar o diff M1 entre CLI, simulação e erros de incompatibilidade. Corrigir o status enganoso em contract migrate e revert --dry-run. Atualizar help, contratos de erro e testes anteriores. Recomendação executável deve respeitar autorização e conflitos. Dependências: B38-M2. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Regressão em cópias isoladas dos schemas de /home/elzobrito/desenvolvimento/ESAA-Core/.roadmap e /home/elzobrito/desenvolvimento/elzobrito.github.io/.roadmap e em workspace limpo de bootstrap + init da versão candidata. Nunca escrever nos originais. Aceite: Dry-run sempre retorna status dry_run, applied=false, files_changed vazio, files_planned, migration_required e fields de M1. Migrated e reverted somente após aplicação. Operação real sem diferenças resulta unchanged. Erros por campo não suportado orientam contract migrate --dry-run e, quando seguro, contract migrate. Erros de entrada comuns preservam SCHEMA_INVALID. Nenhuma simulação grava backup ou evento.",
+      "status": "done",
+      "depends_on": [
+        "B38-M2"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/contract_migrate.py",
+          "src/esaa/contract_diff.py",
+          "src/esaa/cli.py",
+          "src/esaa/cli_handlers.py",
+          "src/esaa/service_core.py",
+          "src/esaa/task_admin.py",
+          "src/esaa/task_amend.py",
+          "src/esaa/validator.py",
+          "src/esaa/errors.py",
+          "src/esaa/reject_codes.py",
+          "src/esaa/recovery.py",
+          "tests/test_contract_migrate.py",
+          "tests/test_b38_m3.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T23:34:49Z",
+      "verification": {
+        "checks": [
+          "75 testes e cenário extra de review antigo passaram. Dry-run retorna plano sem aplicação. Erros específicos em criação e revisão, campo inválido comum preserva SCHEMA_INVALID. Mypy limpo.",
+          "AC1:note:75 testes e cenário extra de review antigo passaram. Dry-run retorna plano sem aplicação. Erros específicos em criação e revisão, campo inválido comum preserva SCHEMA_INVALID. Mypy limpo.",
+          "AC1:file:src/esaa/contract_migrate.py",
+          "AC1:file:src/esaa/contract_diff.py",
+          "AC1:file:src/esaa/cli.py",
+          "AC1:file:src/esaa/service_core.py",
+          "AC1:file:src/esaa/reject_codes.py",
+          "AC1:file:src/esaa/recovery.py",
+          "AC1:file:tests/test_contract_migrate.py",
+          "AC1:file:tests/test_b38_m3.py"
+        ]
+      },
+      "completed_at": "2026-12-13T23:36:43Z"
+    },
+    {
+      "task_id": "B38-M4",
+      "task_kind": "impl",
+      "title": "Garantir backup, reversão e repetição segura da migração",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Auditar e fortalecer backup, restauração e consistência entre schemas e contract.set. Exercitar falha injetada entre escritas, backup adulterado, alteração posterior, dry-run e repetição com request-id. Preservar o event store append-only e exigir intervenção explícita quando não houver recuperação segura. Dependências: B38-M3. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Regressão em cópias isoladas dos schemas de /home/elzobrito/desenvolvimento/ESAA-Core/.roadmap e /home/elzobrito/desenvolvimento/elzobrito.github.io/.roadmap e em workspace limpo de bootstrap + init da versão candidata. Nunca escrever nos originais. Aceite: Nas três fixtures, aplicar, repetir, reverter e conferir SHA-256 dos originais. Provar ausência de mutação em dry-run e no-op, sem eventos duplicados. Falhas não deixam sucesso falso ou perda silenciosa de personalizações. Verificar replay e integridade após cada ciclo.",
+      "status": "done",
+      "depends_on": [
+        "B38-M3"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/contract_migrate.py",
+          "src/esaa/contract_diff.py",
+          "src/esaa/cli_handlers.py",
+          "tests/test_contract_migrate.py",
+          "tests/test_b38_m4.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T23:36:50Z",
+      "verification": {
+        "checks": [
+          "14 testes passaram. Matriz CLI em três cópias isoladas com SHA-256 original restaurado, verify --full, recibos repetidos e simulação sem mutação. Falha injetada compensada e adulterações recusadas.",
+          "AC1:note:14 testes passaram. Matriz CLI em três cópias isoladas com SHA-256 original restaurado, verify --full, recibos repetidos e simulação sem mutação. Falha injetada compensada e adulterações recusadas.",
+          "AC1:file:src/esaa/contract_migrate.py",
+          "AC1:file:tests/test_b38_m4.py"
+        ]
+      },
+      "completed_at": "2026-12-13T23:38:38Z"
+    },
+    {
+      "task_id": "B38-E1",
+      "task_kind": "impl",
+      "title": "Registrar base Git e conteúdo exato de cada saída da entrega",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Capturar no complete o HEAD observado, estado dirty antes dos efeitos e SHA-256 dos outputs efetivamente entregues usando os bytes e metadados canônicos dos efeitos. Distinguir saídas declaradas sem efeito, ausentes e inacessíveis. Incluir arquivos binários, alterações em lote e entregas sem escrita. Não atribuir o conteúdo ao commit-base. Respeitar confinamento, sem indexar, criar commits, trocar branch ou consultar rede. Dependências: B38-M4. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Aceite: Testar repositório limpo, alterações staged, unstaged e não rastreadas, HEAD ausente, Git indisponível e diretório sem Git. Registrar estados desconhecidos explicitamente. Hash corresponde ao conteúdo entregue e permite comparação posterior independente do commit-base. Replay antigo funciona, sem depender de Git atual. Dry-run não grava e limites arquiteturais permanecem válidos.",
+      "status": "done",
+      "depends_on": [
+        "B38-M4"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/git_provenance.py",
+          "src/esaa/submission.py",
+          "src/esaa/file_effects.py",
+          "src/esaa/events.py",
+          "src/esaa/event_schema.py",
+          "src/esaa/templates/event.schema.json",
+          "src/esaa/orchestrator_commit.py",
+          "src/esaa/execution.py",
+          "tests/test_b38_e1.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T23:38:45Z",
+      "verification": {
+        "checks": [
+          "27 testes passaram incluindo lote, hash de saída, estados Git limpo e sujo, ausência de HEAD e Git, entrega binária e replay. Mypy limpo em 93 módulos.",
+          "AC1:note:27 testes passaram incluindo lote, hash de saída, estados Git limpo e sujo, ausência de HEAD e Git, entrega binária e replay. Mypy limpo em 93 módulos.",
+          "AC1:file:src/esaa/git_provenance.py",
+          "AC1:file:src/esaa/submission.py",
+          "AC1:file:src/esaa/templates/event.schema.json",
+          "AC1:file:tests/test_b38_e1.py"
+        ]
+      },
+      "completed_at": "2026-12-13T23:40:35Z"
+    },
+    {
+      "task_id": "B38-E3",
+      "task_kind": "impl",
+      "title": "Expor origem e integridade das evidências por critério",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Consumir os registros de E1 em review-context e dispatch-context. Exibir origem, hash esperado, hash observado quando disponível e integridade por saída e critério da última entrega. Diferenciar artefato imutável, checkout com bytes correspondentes, declaração e execução comprovada. Fora do escopo buscar commits entre branches (E2) e recuperar evidências indisponíveis (E4). Dependências: B38-E1. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Aceite: Testes cobrem arquivo alterado, ausente, binário, artefato adulterado, checkout divergente e histórico sem metadados Git. Nenhuma coincidência de HEAD, caminho ou texto comprova conteúdo. Não converter arquivo idêntico em teste executado nem sugerir aprovação. Preservar permissões e consulta somente leitura.",
+      "status": "done",
+      "depends_on": [
+        "B38-E1"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/queries.py",
+          "src/esaa/review_evidence.py",
+          "src/esaa/file_effects.py",
+          "src/esaa/git_provenance.py",
+          "src/esaa/admission.py",
+          "src/esaa/continuity.py",
+          "tests/test_b38_e3.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-13T23:40:42Z",
+      "verification": {
+        "checks": [
+          "25 testes passaram e 13 repetidos após endurecer a leitura de artefatos. Conferidos hash divergente, checkout ausente, histórico legado, run ausente, corrupção e conteúdo binário.",
+          "AC1:note:25 testes passaram e 13 repetidos após endurecer a leitura de artefatos. Conferidos hash divergente, checkout ausente, histórico legado, run ausente, corrupção e conteúdo binário.",
+          "AC1:file:src/esaa/queries.py",
+          "AC1:file:src/esaa/review_evidence.py",
+          "AC1:file:src/esaa/continuity.py",
+          "AC1:file:tests/test_b38_e3.py"
+        ]
+      },
+      "completed_at": "2026-12-13T23:42:18Z"
+    },
+    {
+      "task_id": "B38-QA",
+      "task_kind": "qa",
+      "title": "Validar a b38 em três ambientes e medir autonomia em sessão limpa",
+      "description": "ESAA-Core 0.5.0b38 em /home/elzobrito/desenvolvimento/ESAA-Core. Executar QA independente do escopo de implementação. Consultar docs/qa/ctx35-experiment.md e tests/test_ctx35_probe.py. Definir protocolo repetível em b38, b39 e b40. Usar tarefa real da beta em snapshot isolado, CLI instalada fixada e consumidor em sessão nova sem memória, código-fonte ou acesso direto ao store. Comparar respostas somente da CLI com oráculo separado. Registrar ambiente, entradas, chamadas, respostas, limitações e distinção entre consumidor automatizado e sessão real. Se a sessão não puder ser realizada, declarar pendência. Retestar migração, rollback, integridade e origens nas três fixtures. Relatório exclusivo desta tarefa. Dependências: B38-M1 B38-M2 B38-M3 B38-M4 B38-E1 B38-E3. Escrever apenas nos outputs declarados relativos à raiz. Antes do claim, exigir task lint sem erros e readiness.sufficient. Em toda escrita ESAA usar --request-id único por intenção, reutilizado somente na repetição idêntica. Gerar candidatos em área temporária e aplicar via complete com evidências AC1. Testar com pytest, Ruff e Black. Não modificar contratos ativos, credenciais, histórico manualmente nem publicar. QA em B38-QA. Regressão em cópias isoladas dos schemas de /home/elzobrito/desenvolvimento/ESAA-Core/.roadmap e /home/elzobrito/desenvolvimento/elzobrito.github.io/.roadmap e em workspace limpo de bootstrap + init da versão candidata. Nunca escrever nos originais. Aceite: Relatório apresenta matriz das três fixtures, suíte completa, cobertura e verify --full. Medir 0 a 4 respostas corretas e exigir 4/4 sem inferência indevida: o que pode executar, o que foi executado, o que foi comprovado e quais garantias faltam. Exigir evidência ou incerteza justificada em cada resposta. Falha registrada se relato for apresentado como execução, independência ou prova. Registrar pendências E2/E4 e separar testes executados externamente da verificação nativa.",
+      "status": "done",
+      "depends_on": [
+        "B38-M1",
+        "B38-M2",
+        "B38-M3",
+        "B38-M4",
+        "B38-E1",
+        "B38-E3"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "docs/qa/b38-results.md",
+          "tests/test_b38_cli.py",
+          "tests/test_b38_probe.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-12-13T23:42:25Z",
+      "verification": {
+        "checks": [
+          "Sessão real efêmera sem ferramentas acertou 4/4 sobre B38-E3. Matrizes isoladas aprovadas. 1216 testes externos passaram, 5 ignorados, cobertura 90,20%. Ruff, Black, mypy e verify --full passaram. Limites e hashes no relatório.",
+          "AC1:note:Sessão real efêmera sem ferramentas acertou 4/4 sobre B38-E3. Matrizes isoladas aprovadas. 1216 testes externos passaram, 5 ignorados, cobertura 90,20%. Ruff, Black, mypy e verify --full passaram. Limites e hashes no relatório.",
+          "AC1:file:docs/qa/b38-results.md",
+          "AC1:file:tests/test_b38_cli.py",
+          "AC1:file:tests/test_b38_probe.py"
+        ]
+      },
+      "completed_at": "2026-12-14T00:57:46Z"
+    },
+    {
+      "task_id": "REL-ESAA-050B38",
+      "task_kind": "impl",
+      "title": "Preparar release esaa-core 0.5.0b38",
+      "description": "No ESAA-Core em /home/elzobrito/desenvolvimento/ESAA-Core, integrar B38-QA atualizando versão, changelog e instruções de instalação somente nos outputs definidos. Não modificar contratos ativos. Aceite: build de wheel e sdist com versão 0.5.0b38, twine check strict e instalação isolada com regressão de contratos antes do commit, push e publicação autorizada. Conferir hashes públicos.",
+      "status": "done",
+      "depends_on": [
+        "B38-QA"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/esaa/constants.py",
+          "readme.md",
+          "CHANGELOG.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "readme.md",
+        "CHANGELOG.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T01:00:37Z",
+      "verification": {
+        "checks": [
+          "51 testes de regressão passaram. Wheel Python 3.11 a 3.14 e sdist 3.14 em instalações limpas até done e verify --full. Twine strict, Ruff, Black e mypy passaram.",
+          "AC1:note:51 testes de regressão passaram. Wheel Python 3.11 a 3.14 e sdist 3.14 em instalações limpas até done e verify --full. Twine strict, Ruff, Black e mypy passaram.",
+          "AC1:file:src/esaa/constants.py",
+          "AC1:file:readme.md",
+          "AC1:file:CHANGELOG.md"
+        ]
+      },
+      "completed_at": "2026-12-14T01:02:39Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 220
+      "done": 228
     },
     "by_kind": {
-      "impl": 145,
-      "qa": 44,
+      "impl": 152,
+      "qa": 45,
       "spec": 31
     }
   }
