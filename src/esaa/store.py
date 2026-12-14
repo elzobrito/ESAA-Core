@@ -221,7 +221,8 @@ def verify_hash_chain(root: Path, *, hooks: StoreHooks | None = None) -> dict[st
     try:
         events = parse_event_store(root, hooks=hooks)
     except CorruptedStoreError as exc:
-        return {"chain_status": "broken", "error_code": exc.code, "error_message": exc.message}
+        status = "blocked" if exc.code in {"BLOCKED_ENVIRONMENT", "GOVERNANCE_FILES_MISSING"} else "broken"
+        return {"chain_status": status, "error_code": exc.code, "error_message": exc.message}
     anchor = _find_anchor(events)
     if anchor is None:
         return {"chain_status": "unanchored", "last_event_seq": events[-1]["event_seq"] if events else 0}

@@ -12,10 +12,10 @@ alterar, revise a entrega e reconstrua o estado do projeto a partir do históric
 ## Instalação
 
 O ESAA está em beta e requer Python 3.11 ou superior. Para usar a CLI em vários
-projetos, instale a versão 0.5.0b38 com [pipx](https://pipx.pypa.io/).
+projetos, instale a versão 0.5.0b39 com [pipx](https://pipx.pypa.io/).
 
 ```bash
-pipx install esaa-core==0.5.0b38
+pipx install esaa-core==0.5.0b39
 esaa --version
 ```
 
@@ -25,7 +25,7 @@ os comandos abaixo e mantenha o ambiente ativo durante os exemplos.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install esaa-core==0.5.0b38
+python -m pip install esaa-core==0.5.0b39
 esaa --version
 ```
 
@@ -139,7 +139,8 @@ O perfil público usa os padrões abaixo. A política fica em
 | Aspecto | Perfil público | Controles opcionais |
 | --- | --- | --- |
 | Identidade | O agente declara `--actor` e `--runner`. | Após `actor bootstrap`, a identidade ativa exige autorização assinada com Ed25519 nas transições de tarefa. |
-| Revisão | A política `qa_role` restringe a revisão por papel. | Com identidade declarada e `qa_role`, `review_runner_separation: "enforce"` recusa o runner registrado no `claim` ou `complete` vigente. |
+| Revisão | A política `qa_role` restringe a revisão por papel; novos workspaces (`bootstrap`) definem `qa_self_review: "forbid"` e registram `agent-qa-review` (workspaces existentes usam `warn` por padrão). | No modo `qa_role`, atores são autodeclarados: `qa_self_review` impede erro honesto, não evasão por troca de ator. Com identidade declarada e `qa_role`, `review_runner_separation: "enforce"` recusa o runner do `claim`/`complete`. |
+| Escopo por tarefa | Novos workspaces (`bootstrap`) definem `task_write_scope: "enforce"`, rejeitando `file_updates` fora de `outputs.files ∪ targets` (`TASK_SCOPE_VIOLATION`). | Workspaces existentes mantêm `task_write_scope: "advisory"` por padrão, gravando `delivery.scope_warnings` no evento `complete` e expondo-os no `review-context`. |
 | Comandos de operador | A validação de runner é permissiva. | Em `runner_validation: "strict"`, operações reservadas ao operador exigem runner registrado como `kind: human`. |
 | Integridade | `verify` compara as projeções com o histórico. | `chain init` encadeia os eventos por hash. A identidade assinada usa uma referência de confiança externa ao workspace. |
 

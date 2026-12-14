@@ -6,10 +6,16 @@ from typing import Any
 
 from jsonschema import ValidationError, validate
 
-from .boundary_paths import assert_writable_not_governed, path_within_scope
+from .boundary_paths import (
+    assert_writable_not_governed,
+    declared_task_write_scope,
+    path_matches_task_scope,
+    path_within_scope,
+)
 from .errors import ESAAError
 from .external_effects import task_accepts_external_path
-from .reject_codes import REVIEW_MODE_MISMATCH, REVIEW_MODE_REQUIRED
+from .reject_codes import REVIEW_MODE_MISMATCH, REVIEW_MODE_REQUIRED, TASK_SCOPE_VIOLATION
+from .runtime_policy import task_write_scope_mode
 from .state_machine import REJECT_PRIOR_MISMATCH, allowed_actions_for
 from .utils import normalize_rel_path
 
@@ -244,6 +250,7 @@ def validate_agent_output(
     schema: dict[str, Any],
     contract: dict[str, Any],
     task: dict[str, Any],
+    policy: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     try:
         validate(output, schema)
@@ -309,7 +316,40 @@ def validate_agent_output(
 
     updates = list(output.get("file_updates", []))
     _validate_boundaries(updates, contract, task)
+    if action == "complete" and updates:
+        _validate_task_write_scope(updates, task, task_write_scope_mode(policy or {}))
     return event, updates
+
+
+def find_task_scope_violations(updates: list[dict[str, Any]], task: dict[str, Any]) -> list[str]:
+    """Return normalized file_update paths outside task outputs.files U targets (path-like entries only)."""
+    declared = declared_task_write_scope(task)
+    if not declared:
+        return []
+    violations: list[str] = []
+    for item in updates:
+        raw_path = item.get("_esaa_target_path") or item.get("path")
+        if not isinstance(raw_path, str) or not raw_path:
+            continue
+        if raw_path.startswith("runtime://"):
+            continue
+        norm = _validate_safe_path(raw_path)
+        if not path_matches_task_scope(norm, declared) and norm not in violations:
+            violations.append(norm)
+    return violations
+
+
+def _validate_task_write_scope(updates: list[dict[str, Any]], task: dict[str, Any], mode: str) -> list[str]:
+    if mode == "off":
+        return []
+    violations = find_task_scope_violations(updates, task)
+    if violations and mode == "enforce":
+        declared = declared_task_write_scope(task)
+        raise ESAAError(
+            TASK_SCOPE_VIOLATION,
+            f"paths outside task outputs/targets: {violations}; declared scope: {declared}",
+        )
+    return violations
 
 
 def _validate_boundaries(
@@ -351,7 +391,10 @@ def _validate_boundaries(
 
 
 def validate_resolved_file_boundaries(
-    updates: list[dict[str, Any]], contract: dict[str, Any], task: dict[str, Any]
+    updates: list[dict[str, Any]],
+    contract: dict[str, Any],
+    task: dict[str, Any],
+    policy: dict[str, Any] | None = None,
 ) -> None:
     boundaries = contract["boundaries"]["by_task_kind"][task["task_kind"]]
     denylist = boundaries.get("forbidden_write", [])
@@ -363,3 +406,5 @@ def validate_resolved_file_boundaries(
         assert_writable_not_governed(target_path)
         if denylist and _matches_any(target_path, denylist):
             raise ESAAError("BOUNDARY_VIOLATION", f"path explicitly forbidden: {target_path}")
+    if updates:
+        _validate_task_write_scope(updates, task, task_write_scope_mode(policy or {}))

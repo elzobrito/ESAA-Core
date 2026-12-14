@@ -67,7 +67,12 @@ def acceptance_criteria(task: dict[str, Any]) -> list[str]:
     )
 
 
-def assess(task: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
+def assess(
+    task: dict[str, Any],
+    policy: dict[str, Any],
+    *,
+    lint_errors: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     mode = policy.get("task_readiness", "advisory")
     gaps: list[dict[str, Any]] = []
 
@@ -109,6 +114,16 @@ def assess(task: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
         p.strip() for p in task.get("outputs", {}).get("files", [])
     ):
         gap("outputs.files", "NO_OUTPUT", "Specify intended files")
+    for err in lint_errors or []:
+        if err.get("severity") == "error":
+            gaps.append(
+                dict(
+                    field=str(err.get("field") or "task"),
+                    code=str(err.get("code") or "LINT_ERROR"),
+                    suggestion=str(err.get("suggestion") or "Resolve lint error"),
+                    severity="error",
+                )
+            )
     blocked = bool(gaps) and mode == "strict"
     return dict(
         mode=mode,

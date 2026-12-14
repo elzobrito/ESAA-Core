@@ -150,7 +150,7 @@ def test_missing_contract_is_a_workspace_error_without_writes(
     (contract_bundle / ".roadmap" / asset).unlink()
     before = _snapshot(contract_bundle)
     result = _cli(contract_bundle, repo_root, "complete", "T-A", "--actor", "agent-impl", "--check", "unit")
-    _error(result, "WORKSPACE_INVALID")
+    _error(result, "GOVERNANCE_FILES_MISSING")
     assert _snapshot(contract_bundle) == before
 
 

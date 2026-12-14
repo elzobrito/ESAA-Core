@@ -81,6 +81,7 @@ def lint_task(
     """Check structure and task readiness. Never execute a referenced program."""
     from graphlib import CycleError, TopologicalSorter
 
+    from .boundary_paths import is_path_like_scope
     from .runtime_policy import load_policy
     from .store import load_agent_contract
     from .validator import _validate_boundaries
@@ -90,6 +91,7 @@ def lint_task(
     if task_id not in index:
         raise ESAAError("TASK_NOT_FOUND", "unknown task")
     t = index[task_id]
+    policy = load_policy(root)
     findings = []
 
     def report(field: str, code: str, fix: str, severity: str = "error") -> None:
@@ -97,9 +99,6 @@ def lint_task(
 
     if not t.get("description") or t["description"] == t.get("title"):
         report("description", "OBJECTIVE", "Describe expected behavior", "warning")
-    readiness = assess(t, load_policy(root))
-    if any(g["code"] == "CRITERIA" for g in readiness["findings"]):
-        report("acceptance_criteria", "CRITERIA", "Provide measurable acceptance criteria", "warning")
     graph: dict[str, list[str]] = {}
     pending = [task_id]
     while pending:
@@ -118,6 +117,13 @@ def lint_task(
     for ref in t.get("targets", []):
         if "://" in ref:
             continue
+        if not is_path_like_scope(ref):
+            report(
+                "targets",
+                "NON_PATH_TARGET",
+                f"Replace non-path target {ref!r} with a path, glob, or directory prefix",
+                "warning",
+            )
         path = (root / ref).resolve()
         if not path.is_relative_to(root.resolve()) or not path.exists():
             report("targets", "REFERENCE", f"Confirm local reference {ref}", "warning")
@@ -135,6 +141,10 @@ def lint_task(
             validate_check_ids(t["executable_checks"], events)
         except ESAAError as exc:
             report("executable_checks", exc.code, "Use configured check IDs")
+    lint_errors = [f for f in findings if f["severity"] == "error"]
+    readiness = assess(t, policy, lint_errors=lint_errors)
+    if any(g["code"] == "CRITERIA" for g in readiness["findings"]):
+        report("acceptance_criteria", "CRITERIA", "Provide measurable acceptance criteria", "warning")
     if readiness["blocked"]:
         codes = {g["code"] for g in readiness["findings"]}
         findings = [f for f in findings if f["code"] not in codes] + readiness["findings"]
@@ -145,3 +155,26 @@ def lint_task(
         findings=findings,
         valid=not readiness["blocked"] and not any(f["severity"] == "error" for f in findings),
     )
+
+
+def lint_and_check_create(
+    root: Path,
+    task_id: str,
+    events: list[dict[str, Any]],
+    tasks: list[dict[str, Any]],
+    policy: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Run task lint on creation preview; enforce in strict task_readiness mode."""
+    try:
+        lint = lint_task(root, task_id, events, tasks)
+    except ESAAError as exc:
+        if exc.code in {"WORKSPACE_INVALID", "GOVERNANCE_FILES_MISSING"}:
+            return None
+        raise
+    if policy.get("task_readiness") == "strict" and not lint["valid"]:
+        raise ESAAError(
+            "TASK_NOT_SELF_CONTAINED",
+            f"task create rejected by strict readiness/lint: {lint['findings']}",
+            penalizes_counter=False,
+        )
+    return lint

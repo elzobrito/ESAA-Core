@@ -31,7 +31,7 @@ from .store_runtime import (
     parse_event_store,
     require_task,
 )
-from .task_creation import build_task_create_payload
+from .task_creation import build_task_create_payload, lint_and_check_create
 from .validator import validate_boundary_grant
 
 if TYPE_CHECKING:
@@ -131,8 +131,11 @@ class TaskAdminMixin:
             )
             preview_roadmap, _, _ = materialize(events + [event])
             self._validate_roadmap_projection_schema(preview_roadmap)
+            lint = lint_and_check_create(self.root, task_id, events, preview_roadmap["tasks"], self._policy())
             result = self._commit_orchestrator_events([event], dry_run=dry_run)
             result["schema_validated"] = ".roadmap/roadmap.schema.json"
+            if lint is not None:
+                result["lint"] = lint
             return result
 
     def release_task(self, task_id: str, *, reason: str, dry_run: bool = False) -> dict[str, Any]:

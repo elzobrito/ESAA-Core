@@ -21,11 +21,12 @@ from .runtime_policy import (
     review_authorization_mode,
     review_runner_separation_mode,
     runner_validation_mode,
+    task_write_scope_mode,
     validate_runner_id,
 )
 from .task_readiness import assess as assess_readiness
 from .task_resource_limits import resolve_task_limits
-from .validator import resource_limits_from_policy
+from .validator import find_task_scope_violations, resource_limits_from_policy
 from .verification_candidate import prepare_candidate
 from .verification_gate import validate_evidence
 
@@ -113,6 +114,25 @@ def _completion(
             operation="prepare_candidate",
         )
         return
+    scope_mode = task_write_scope_mode(policy)
+    cand_updates = candidate.get("file_updates")
+    if scope_mode != "off" and isinstance(cand_updates, list) and cand_updates:
+        try:
+            scope_violations = find_task_scope_violations(cand_updates, task)
+        except ESAAError as exc:
+            a.require("file_updates", "task", exc.code, operation="correct_candidate")
+            return
+        if scope_violations:
+            if scope_mode == "enforce":
+                a.require(
+                    "file_updates",
+                    "task",
+                    "TASK_SCOPE_VIOLATION",
+                    operation="correct_candidate",
+                    observed=scope_violations,
+                )
+            else:
+                ctx["scope_warnings"] = scope_violations
     if task.get("executable_checks"):
         try:
             candidate = {k: v for k, v in candidate.items() if k != "request_id"}

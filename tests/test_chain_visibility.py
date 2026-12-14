@@ -152,3 +152,33 @@ def test_ts_helpers_edge_cases() -> None:
     ]
     warning = ts_regression_warning(late)
     assert warning is not None and (warning["count"], warning["first_event_seq"]) == (1, 2)
+
+
+def test_verify_chain_blocked_environment_reports_blocked_not_broken(
+    contract_bundle: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from esaa import store_runtime
+    from esaa.errors import CorruptedStoreError
+
+    service = ESAAService(contract_bundle)
+    service.init(force=True)
+    # unanchored -> exit 0
+    rc_un, res_un = _run(contract_bundle, capsys, "verify", "--chain")
+    assert rc_un == 0
+    assert res_un["chain_status"] == "unanchored"
+
+    # simulate missing ESAA_TRUST_ROOT (BLOCKED_ENVIRONMENT)
+    def fake_parse(root: Path, *, hooks: Any = None) -> list[dict[str, Any]]:
+        raise CorruptedStoreError(
+            "BLOCKED_ENVIRONMENT", "identity requires ESAA_TRUST_ROOT pointing outside the project"
+        )
+
+    monkeypatch.setattr(store_runtime, "parse_event_store", fake_parse)
+    import esaa.store as store_mod
+
+    monkeypatch.setattr(store_mod, "parse_event_store", fake_parse)
+    rc_blk, res_blk = _run(contract_bundle, capsys, "--recovery", "verify", "--chain")
+    assert rc_blk == 2
+    assert res_blk["chain_status"] == "blocked"
+    assert res_blk["error_code"] == "BLOCKED_ENVIRONMENT"
+    assert res_blk["recovery"]["requires_human"] is True

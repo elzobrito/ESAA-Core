@@ -179,6 +179,26 @@ def runner_validation_mode(policy: dict[str, Any]) -> str:
     return str(val)
 
 
+def task_write_scope_mode(policy: dict[str, Any]) -> str:
+    """Escopo de escrita por tarefa no complete: advisory (default), enforce ou off."""
+    val = policy.get("task_write_scope", "advisory")
+    if isinstance(val, str):
+        val = val.strip().lower()
+    if val not in {"enforce", "advisory", "off"}:
+        raise _policy_invalid(f"task_write_scope: {val!r} is not one of ['enforce', 'advisory', 'off']")
+    return str(val)
+
+
+def qa_self_review_mode(policy: dict[str, Any]) -> str:
+    """Politica de autorrevisao no modo qa_role: warn (default), forbid ou allow."""
+    val = policy.get("qa_self_review", "warn")
+    if isinstance(val, str):
+        val = val.strip().lower()
+    if val not in {"forbid", "warn", "allow"}:
+        raise _policy_invalid(f"qa_self_review: {val!r} is not one of ['forbid', 'warn', 'allow']")
+    return str(val)
+
+
 def known_runners(root: Path) -> set[str]:
     """Runners registrados na secao `runners:` de agents_swarm.yaml."""
     swarm_path = root / ".roadmap" / "agents_swarm.yaml"

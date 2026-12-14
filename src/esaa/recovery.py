@@ -71,8 +71,17 @@ _register(
     "correct",
     {
         "BOUNDARY_VIOLATION": ("dispatch-context", "restrict_paths_to_granted_scope"),
+        "TASK_SCOPE_VIOLATION": ("dispatch-context", "restrict_paths_to_task_outputs_or_targets"),
         "EXTERNAL_ROOT_NOT_ALLOWED": ("dispatch-context", "remove_unapproved_external_root"),
         "HOTFIX_SCOPE_INVALID": ("dispatch-context", "align_with_hotfix_scope"),
+    },
+)
+
+_register(
+    "environment",
+    "correct",
+    {
+        "GOVERNANCE_FILES_MISSING": ("bootstrap --profile public", "run_bootstrap"),
     },
 )
 
@@ -281,7 +290,7 @@ def recovery_hint(code: str, *, read_only: bool = False, committed: bool = False
         strategy, operation = "retry", "repeat_read"
     if committed and code == "CONTEXT_UNAVAILABLE":
         strategy = "refresh"
-    return dict(
+    hint = dict(
         version=1,
         category=category,
         strategy=strategy,
@@ -295,6 +304,24 @@ def recovery_hint(code: str, *, read_only: bool = False, committed: bool = False
         commit_state="committed" if committed else "read_only" if read_only else "unknown",
         reconcile_before_resubmit=not read_only or committed,
     )
+    if code == "TASK_SCOPE_VIOLATION":
+        hint["branches"] = [
+            {
+                "condition": "agent_path_error",
+                "strategy": "correct",
+                "operation": "dispatch-context",
+                "step": "restrict_paths_to_task_outputs_or_targets",
+                "requires_human": False,
+            },
+            {
+                "condition": "incomplete_task_declaration",
+                "strategy": "escalate",
+                "operation": "request_operator",
+                "step": "request_task_amend_from_operator",
+                "requires_human": True,
+            },
+        ]
+    return hint
 
 
 def catalogue(code: str | None = None) -> dict[str, Any]:
@@ -362,6 +389,8 @@ def annotate_result(command: str, result: dict[str, Any]) -> None:
     code = result.get("error_code")
     if result.get("chain_status") == "broken":
         code = code or "CHAIN_BROKEN"
+    elif result.get("chain_status") == "blocked":
+        code = code or "BLOCKED_ENVIRONMENT"
     if result.get("verify_status") in ("mismatch", "corrupted", "blocked"):
         code = code or ("PROJECTION_DRIFT" if result["verify_status"] == "mismatch" else "VERIFY_NOT_OK")
     if code:

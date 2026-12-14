@@ -102,4 +102,6 @@ def test_state_machine_aliases_resolve() -> None:
 
 def test_all_codes_is_at_least_30() -> None:
     """Garantia mínima de cobertura — protege contra deleções acidentais."""
-    assert len(reject_codes.ALL_CODES) >= 30, f"Esperado >= 30 codes, got {len(reject_codes.ALL_CODES)}"
+    assert len(reject_codes.ALL_CODES) >= 130, f"Esperado >= 130 codes, got {len(reject_codes.ALL_CODES)}"
+    assert reject_codes.TASK_SCOPE_VIOLATION in reject_codes.ALL_CODES
+    assert reject_codes.GOVERNANCE_FILES_MISSING in reject_codes.ALL_CODES

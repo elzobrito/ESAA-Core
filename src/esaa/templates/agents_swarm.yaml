@@ -13,6 +13,9 @@ agents:
   agent-qa:
     display_name: "agent-qa"
     role: "qa"
+  agent-qa-review:
+    display_name: "agent-qa-review"
+    role: "qa"
   agent-mock:
     display_name: "agent-mock"
     role: "deterministic-offline-fixture"

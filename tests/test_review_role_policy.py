@@ -175,3 +175,90 @@ def test_default_owner_mode_backward_compat(contract_bundle: Path) -> None:
         actor="agent-spec",
     )
     assert r["status"] == "accepted"
+
+
+def _qa_self_ws(tmp_path: Path, qa_self_review: str | None) -> ESAAService:
+    from esaa.bootstrap import bootstrap_workspace
+
+    bootstrap_workspace(tmp_path, profile="public")
+    rp = tmp_path / ".roadmap" / "RUNTIME_POLICY.yaml"
+    pol = yaml.safe_load(rp.read_text(encoding="utf-8"))
+    pol["review_authorization"] = "qa_role"
+    if qa_self_review is None:
+        pol.pop("qa_self_review", None)
+    else:
+        pol["qa_self_review"] = qa_self_review
+    rp.write_text(yaml.safe_dump(pol, sort_keys=False), encoding="utf-8")
+    svc = ESAAService(tmp_path)
+    svc.init()
+    return svc
+
+
+def test_qa_self_review_forbid_blocks_and_suggests_reviewers(tmp_path: Path) -> None:
+    svc = _qa_self_ws(tmp_path, "forbid")
+    svc.create_task("Q-1", "qa", "QA task", description="Write test. Aceite: ok.", outputs=["tests/test_q1.py"])
+    svc.claim_task("Q-1", actor="agent-qa")
+    svc.submit(
+        {
+            "activity_event": {
+                "action": "complete",
+                "task_id": "Q-1",
+                "prior_status": "in_progress",
+                "verification": {"checks": ["ok"]},
+            },
+            "file_updates": [{"path": "tests/test_q1.py", "content": "def test_x(): assert True\n"}],
+        },
+        actor="agent-qa",
+    )
+    with pytest.raises(ESAAError) as exc:
+        svc.review_task("Q-1", actor="agent-qa", decision="approve")
+    assert exc.value.code == "SELF_REVIEW_FORBIDDEN"
+    assert "agent-qa-review" in exc.value.message
+
+    res = svc.review_task("Q-1", actor="agent-qa-review", decision="approve")
+    assert res["status"] == "accepted"
+
+
+def test_qa_self_review_warn_and_default_mark_event(tmp_path: Path) -> None:
+    from esaa.queries import review_context
+    from esaa.store_runtime import parse_event_store
+
+    for mode in ("warn", None):
+        ws = tmp_path / (mode or "default")
+        svc = _qa_self_ws(ws, mode)
+        svc.create_task("Q-1", "qa", "QA task", description="Write test. Aceite: ok.", outputs=["tests/test_q1.py"])
+        svc.claim_task("Q-1", actor="agent-qa")
+        svc.submit(
+            {
+                "activity_event": {
+                    "action": "complete",
+                    "task_id": "Q-1",
+                    "prior_status": "in_progress",
+                    "verification": {"checks": ["ok"]},
+                },
+                "file_updates": [{"path": "tests/test_q1.py", "content": "def test_x(): assert True\n"}],
+            },
+            actor="agent-qa",
+        )
+        rc = review_context(ws, "Q-1", "agent-qa")
+        assert rc["self_review"] is True
+        res = svc.review_task("Q-1", actor="agent-qa", decision="approve")
+        assert res["status"] == "accepted"
+        events = parse_event_store(ws)
+        rev = next(e for e in reversed(events) if e["action"] == "review")
+        assert rev["payload"].get("_self_review") is True
+        rp = ws / ".roadmap" / "RUNTIME_POLICY.yaml"
+        pol = yaml.safe_load(rp.read_text(encoding="utf-8"))
+        pol["qa_self_review"] = "forbid"
+        rp.write_text(yaml.safe_dump(pol, sort_keys=False), encoding="utf-8")
+        assert svc.verify_full()["verify_status"] == "ok"
+
+
+def test_bootstrap_registers_agent_qa_review_and_forbids_self_review(tmp_path: Path) -> None:
+    from esaa.bootstrap import bootstrap_workspace
+
+    bootstrap_workspace(tmp_path, profile="public")
+    swarm = yaml.safe_load((tmp_path / ".roadmap" / "agents_swarm.yaml").read_text(encoding="utf-8"))
+    assert swarm["agents"]["agent-qa-review"]["role"] == "qa"
+    pol = yaml.safe_load((tmp_path / ".roadmap" / "RUNTIME_POLICY.yaml").read_text(encoding="utf-8"))
+    assert pol["qa_self_review"] == "forbid"

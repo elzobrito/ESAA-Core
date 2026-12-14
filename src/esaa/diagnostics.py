@@ -14,6 +14,7 @@ from .projection_check import compare_projections
 from .projector import materialize
 from .provenance import resolve_runner
 from .recovery import recovery_hint
+from .reject_codes import GOVERNANCE_FILES_MISSING
 from .runtime_policy import load_policy, validate_runner_id
 from .store_runtime import parse_event_store
 from .task_readiness import assess
@@ -21,6 +22,24 @@ from .verification_config import current_config, validate_check_ids
 
 Row = dict[str, Any]
 READ, WRITE, RUN = "dispatch-context", "submit", "verification run"
+REQUIRED_GOVERNANCE_FILES = (
+    ".roadmap/AGENT_CONTRACT.yaml",
+    ".roadmap/agent_result.schema.json",
+)
+
+
+def missing_governance_files(root: Path) -> list[str]:
+    return [rel for rel in REQUIRED_GOVERNANCE_FILES if not (root / rel).is_file()]
+
+
+def assert_governance_files(root: Path) -> None:
+    missing = missing_governance_files(root)
+    if missing:
+        raise ESAAError(
+            GOVERNANCE_FILES_MISSING,
+            f"Missing governance contracts ({', '.join(missing)}). Run 'esaa bootstrap --profile public'.",
+            penalizes_counter=False,
+        )
 
 
 def _probe(args: list[str], deadline: float, failure: str) -> str | None:
@@ -53,7 +72,10 @@ def diagnose(root: Path, caps: Row, task_id: str | None, actor: str | None, prob
     directory = root / ".roadmap"
     events: list[Row] | None = None
     task = None
-    if caps["status"] == "blocked":
+    missing_gov = missing_governance_files(root)
+    if missing_gov:
+        add("workspace", GOVERNANCE_FILES_MISSING, READ, WRITE, RUN, missing=missing_gov)
+    elif caps["status"] == "blocked":
         add("workspace", caps["error_code"], READ, WRITE, RUN)
     else:
         try:

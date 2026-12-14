@@ -1,5 +1,14 @@
 # Unreleased
 
+## 0.5.0b39
+
+- Enforce per-task write scope against `outputs.files ∪ targets` on `complete` with `TASK_SCOPE_VIOLATION` and two-branch recovery (`restrict_paths_to_task_outputs_or_targets` vs `request_task_amend_from_operator`), ignoring non-path `targets` via `is_path_like_scope`.
+- **Behavior change:** introduce `task_write_scope` (`enforce | advisory | off`), defaulting to `advisory` in existing workspaces (persisting `delivery.scope_warnings` and surfacing them in `review-context`) and `enforce` in new workspaces created with `bootstrap`.
+- Align `task_readiness` with lint findings of severity `error`, return lint results from `task create` (blocking in `strict` readiness mode), and emit `NON_PATH_TARGET` warnings for free-text or placeholder `targets`.
+- Emit `GOVERNANCE_FILES_MISSING` with `run_bootstrap` recovery (`bootstrap --profile public`) when `init` is used without `bootstrap`, including in `doctor`, `claim`, `submit`, and `init` warnings.
+- **Behavior change:** introduce `qa_self_review` (`forbid | warn | allow`) in `qa_role` mode and register `agent-qa-review` in `agents_swarm.yaml`. Existing workspaces default to `warn` (`_self_review: true` on event and `self_review` in `review-context`); `bootstrap` defaults to `forbid` (`SELF_REVIEW_FORBIDDEN`). Note: in `qa_role` actors are self-declared, so this prevents honest self-approval rather than intentional actor spoofing; strong independence still requires signed identity.
+- Return `chain_status: "blocked"` (exit code `2`) instead of `"broken"` in `verify --chain` when environment prerequisites such as `ESAA_TRUST_ROOT` are missing (`BLOCKED_ENVIRONMENT`), reserving `"broken"` for real hash-chain corruption.
+
 ## 0.5.0b38
 
 - Compare active contracts with the bundled schemas and report missing, incompatible and customized fields. Migrate supported task metadata and review mode additively.

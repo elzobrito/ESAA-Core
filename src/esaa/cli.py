@@ -960,7 +960,7 @@ def _exit_code_for_result(args: Any, result: dict[str, Any]) -> int:
         return 2
     if (
         result.get("verify_status") in {"mismatch", "corrupted", "blocked"}
-        or result.get("chain_status") == "broken"
+        or result.get("chain_status") in {"broken", "blocked"}
     ):
         return 2
     return 0

@@ -7,6 +7,16 @@
   "additionalProperties": false,
   "properties": {
     "task_readiness": {"enum": ["advisory", "strict"], "default": "advisory"},
+    "task_write_scope": {
+      "enum": ["enforce", "advisory", "off"],
+      "default": "advisory",
+      "description": "Imposicao do escopo de escrita por tarefa (outputs.files U targets) no complete: advisory (default para workspaces existentes), enforce (rejeita com TASK_SCOPE_VIOLATION) ou off."
+    },
+    "qa_self_review": {
+      "enum": ["forbid", "warn", "allow"],
+      "default": "warn",
+      "description": "Politica de autorrevisao no modo legado qa_role: warn (default para workspaces existentes, marca _self_review=true), forbid (rejeita com SELF_REVIEW_FORBIDDEN; padrao do bootstrap) ou allow."
+    },
     "version": {
       "type": "string",
       "x-esaa-metadata": true,

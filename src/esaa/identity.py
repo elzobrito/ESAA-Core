@@ -507,12 +507,37 @@ def authorize_review_event(
                 f"actor {actor} role={role} not authorized to review (qa_role mode)",
             )
         extras["_reviewer_role"] = role
-        from .runtime_policy import assert_review_runner_separation, review_runner_separation_mode
+        from .runtime_policy import (
+            assert_review_runner_separation,
+            qa_self_review_mode,
+            review_runner_separation_mode,
+        )
+
+        task_id = str(task["task_id"])
+        claimant = str(task.get("assigned_to") or "")
+        completer = next(
+            (
+                str(e.get("actor") or "")
+                for e in reversed(events)
+                if e.get("action") == "complete" and (e.get("payload") or {}).get("task_id") == task_id
+            ),
+            "",
+        )
+        if actor in {claimant, completer}:
+            self_mode = qa_self_review_mode(policy)
+            if self_mode == "forbid":
+                raise ESAAError(
+                    "SELF_REVIEW_FORBIDDEN",
+                    f"actor {actor} cannot review their own task in qa_role mode; "
+                    "use an independent reviewer such as agent-qa-review, orchestrator, or human-terminal",
+                )
+            if self_mode == "warn":
+                extras["_self_review"] = True
 
         if review_runner_separation_mode(policy) == "enforce":
             from .provenance import resolve_runner
 
-            assert_review_runner_separation(events, str(task["task_id"]), str(resolve_runner()["runner_id"]))
+            assert_review_runner_separation(events, task_id, str(resolve_runner()["runner_id"]))
     return extras
 
 

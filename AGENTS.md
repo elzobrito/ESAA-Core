@@ -68,6 +68,10 @@ Para sintaxe específica, use `python -m esaa <comando> --help` e o contrato loc
 
 ## Desenvolvimento do ESAA-Core
 
+Para `verify` e demais comandos governados neste repositório, carregue
+`~/.local/state/esaa/identity-esaa-core/env.sh` (define `ESAA_TRUST_ROOT`).
+Não exponha nem versionamento de chaves privadas no repositório.
+
 Use `PYTHONPATH=src python -B -m esaa` no checkout para não importar outro pacote
 instalado. Consulte [CONTRIBUTING](CONTRIBUTING.md) ao contribuir,
 [o guia de runners](docs/guides/esaa-runners-codex-claude-code.md) para submissões e

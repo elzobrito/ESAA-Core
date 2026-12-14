@@ -7,11 +7,11 @@
     "run": {
       "run_id": null,
       "status": "success",
-      "last_event_seq": 2862,
-      "projection_hash_sha256": "1795ffd895c9313bf2bb655a21f48ee4d0b8b0e578c449c6db4ae4d1d2e67855",
+      "last_event_seq": 2904,
+      "projection_hash_sha256": "de6837d2d0bcc564de3f69e4919fd51f1312e7960abb68066183cb5aafe2afd6",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-14T01:18:04Z"
+    "updated_at": "2026-12-14T17:54:45Z"
   },
   "project": {
     "name": "esaa-core",
@@ -7870,14 +7870,421 @@
         ]
       },
       "completed_at": "2026-12-14T01:18:04Z"
+    },
+    {
+      "task_id": "B39-ENV-HYGIENE",
+      "task_kind": "impl",
+      "title": "Remover esaa b34 do site-packages do usuario e alinhar CLI e trust root",
+      "description": "Em /home/elzobrito/desenvolvimento/ESAA-Core e no ambiente local do operador, com autorizacao humana explicita no turno: (1) confirmar com 'python3 -m pip show esaa-core' que a instalacao em ~/.local/lib/python3.14/site-packages e a 0.5.0b34 e remove-la com 'python3 -m pip uninstall -y esaa-core' (usando --break-system-packages so se o PEP 668 bloquear); (2) em ~/.claude/CLAUDE.md, trocar 'python -m esaa' por 'esaa' (linha 4, exemplos das linhas 30 a 33 e exemplo de submit), mantendo 'python -m esaa' so como fallback; (3) no AGENTS.md do ESAA-Core, documentar o caminho ~/.local/state/esaa/identity-esaa-core/env.sh, que define ESAA_TRUST_ROOT, sem expor o conteudo das chaves. Os itens (1) e (2) ficam fora do repositorio e nao passam por file_updates: registrar nas notes do complete a saida de pip show antes/depois e do grep no CLAUDE.md. Nao alterar src/ nem .roadmap/. Aceite: python3 -c 'import esaa' falha com ModuleNotFoundError ou aponta para o venv do pipx; esaa --version mostra 0.5.0b38 ou posterior; grep -n 'python -m esaa' ~/.claude/CLAUDE.md so encontra o fallback; depois do source do env.sh, esaa --root /home/elzobrito/desenvolvimento/ESAA-Core verify responde ok; PYTHONPATH=src python3 -B -m pytest tests/test_version_single_source.py -q passa.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "AGENTS.md"
+      ],
+      "outputs": {
+        "files": [
+          "AGENTS.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "AGENTS.md"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:13:59Z",
+      "verification": {
+        "checks": [
+          "AC1:note:python3 -c 'import esaa' falha com ModuleNotFoundError; esaa --version retorna 0.5.0b38",
+          "AC1:note:grep -n 'python -m esaa' ~/.claude/CLAUDE.md retorna apenas linha 5 (fallback)",
+          "AC1:file:AGENTS.md",
+          "AC1:note:PYTHONPATH=src python3 -B -m pytest tests/test_version_single_source.py -q -> 4 passed in 0.21s"
+        ]
+      },
+      "completed_at": "2026-12-14T17:19:17Z"
+    },
+    {
+      "task_id": "B39-A1-TASK-SCOPE",
+      "task_kind": "impl",
+      "title": "Impor escopo de escrita por tarefa (TASK_SCOPE_VIOLATION)",
+      "description": "Corrigir a falha P1 (A1): file_updates no complete sao validados so contra a allowlist do task_kind, nunca contra outputs.files U targets. Implementar: (1) codigo canonico TASK_SCOPE_VIOLATION em reject_codes.py e catalogo recovery.py com dois ramos (restrict_paths_to_task_outputs_or_targets sem humano; request_task_amend_from_operator com requires_human: true) + inventario (129 codigos); (2) politica task_write_scope (enforce|advisory|off) em runtime_policy.schema.json e runtime_policy.py com padrao advisory quando ausente e enforce no template RUNTIME_POLICY.yaml do bootstrap; (3) classificador is_path_like_scope em boundary_paths.py ignorando targets nao-caminho; (4) _validate_task_write_scope em validate_agent_output e validate_resolved_file_boundaries somente na admissao, nunca no projector.py; (5) propagar policy em submission.py (:213, :416) e verification_candidate.py (:68); (6) em advisory gravar delivery.scope_warnings via git_provenance.py, declarar opcional em event.schema.json e expor em review_evidence.py (review-context); (7) refletir em admission.py (_completion) com candidato; (8) criar 11 testes em tests/test_task_write_scope.py incluindo fixtures historicas.",
+      "status": "done",
+      "depends_on": [
+        "B39-ENV-HYGIENE"
+      ],
+      "targets": [
+        "src/esaa/reject_codes.py",
+        "src/esaa/recovery.py",
+        "src/esaa/boundary_paths.py",
+        "src/esaa/templates/runtime_policy.schema.json",
+        "src/esaa/templates/RUNTIME_POLICY.yaml",
+        "src/esaa/templates/event.schema.json",
+        "src/esaa/runtime_policy.py",
+        "src/esaa/validator.py",
+        "src/esaa/submission.py",
+        "src/esaa/verification_candidate.py",
+        "src/esaa/git_provenance.py",
+        "src/esaa/admission.py",
+        "src/esaa/review_evidence.py",
+        "tests/test_reject_codes_inventory.py",
+        "tests/test_task_write_scope.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/reject_codes.py",
+          "src/esaa/recovery.py",
+          "src/esaa/boundary_paths.py",
+          "src/esaa/templates/runtime_policy.schema.json",
+          "src/esaa/templates/RUNTIME_POLICY.yaml",
+          "src/esaa/templates/event.schema.json",
+          "src/esaa/runtime_policy.py",
+          "src/esaa/validator.py",
+          "src/esaa/submission.py",
+          "src/esaa/verification_candidate.py",
+          "src/esaa/git_provenance.py",
+          "src/esaa/admission.py",
+          "src/esaa/review_evidence.py",
+          "tests/test_reject_codes_inventory.py",
+          "tests/test_task_write_scope.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Em enforce, tarefa impl com --output src/a.py submetendo src/hack.py falha com TASK_SCOPE_VIOLATION, nao grava o arquivo e permanece in_progress",
+        "Em advisory ou sem a politica, a entrega e aceita, grava delivery.scope_warnings no complete e aparece no review-context",
+        "Escopo aceita caminho exato, ./src/a.py, prefixo de diretorio com ou sem / e glob, ignora targets nao-caminho e cai na allowlist do papel quando vazio",
+        "dispatch-context --candidate e verification run detectam a violacao antes da submissao e do Docker, e esaa recovery TASK_SCOPE_VIOLATION devolve os dois ramos",
+        "tests/test_task_write_scope.py, tests/test_reject_codes_inventory.py (129 codigos) e a suite completa com PYTHONPATH=src passam e verify --full responde ok"
+      ],
+      "required_review_mode": "functional",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:19:21Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/validator.py",
+          "AC1:file:tests/test_task_write_scope.py",
+          "AC2:file:src/esaa/git_provenance.py",
+          "AC2:file:src/esaa/review_evidence.py",
+          "AC3:file:src/esaa/boundary_paths.py",
+          "AC4:file:src/esaa/admission.py",
+          "AC4:file:src/esaa/recovery.py",
+          "AC5:file:tests/test_reject_codes_inventory.py",
+          "AC5:note:pytest 1225+21 passed, ruff e mypy sem erros"
+        ]
+      },
+      "completed_at": "2026-12-14T17:34:51Z"
+    },
+    {
+      "task_id": "B39-A6-LINT-READINESS",
+      "task_kind": "impl",
+      "title": "Alinhar prontidao com erros do lint e avisar targets que nao sao caminho",
+      "description": "Corrigir a contradicao A6: hoje task lint responde valid: false (BOUNDARY_VIOLATION, severidade error) junto com readiness.sufficient: true, e task create aceita tarefa impossivel sem mostrar o lint. (1) Em task_readiness.py, marcar sufficient: false sempre que houver achado com severidade error, propagando codigo e campo; (2) em task_creation.py e task_admin.py, devolver o lint na resposta do task create e, com task_readiness: strict, recusar a criacao quando houver erro; (3) emitir aviso (warning) no lint para targets que nao parecem caminho reaproveitando is_path_like_scope de boundary_paths.py; (4) criar tests/test_task_readiness_lint.py.",
+      "status": "done",
+      "depends_on": [
+        "B39-A1-TASK-SCOPE"
+      ],
+      "targets": [
+        "src/esaa/task_readiness.py",
+        "src/esaa/task_creation.py",
+        "src/esaa/task_admin.py",
+        "tests/test_task_readiness_lint.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/task_readiness.py",
+          "src/esaa/task_creation.py",
+          "src/esaa/task_admin.py",
+          "tests/test_task_readiness_lint.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Tarefa impl com --output docs/a.md sem boundary_grant resulta em readiness.sufficient: false",
+        "Em strict, task create recusa tarefa com erro de lint; em advisory, cria e devolve o lint no JSON",
+        "targets com texto livre ou placeholder geram warning no lint sem bloquear",
+        "tests/test_task_readiness_lint.py e regressao relevante passam"
+      ],
+      "required_review_mode": "regression",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:35:03Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/task_readiness.py",
+          "AC2:file:src/esaa/task_creation.py",
+          "AC2:file:src/esaa/task_admin.py",
+          "AC3:file:tests/test_task_readiness_lint.py",
+          "AC4:note:pytest 13 passed (test_task_readiness_lint + test_ss36 + test_service_decomposition), ruff e mypy sem erros"
+        ]
+      },
+      "completed_at": "2026-12-14T17:37:06Z"
+    },
+    {
+      "task_id": "B39-A7-INIT-BOOTSTRAP",
+      "task_kind": "impl",
+      "title": "Emitir GOVERNANCE_FILES_MISSING com recuperacao run_bootstrap em init sem bootstrap",
+      "description": "Corrigir o erro cru A7: depois de esaa init sem esaa bootstrap, claim falha com WORKSPACE_INVALID: [Errno 2] ... AGENT_CONTRACT.yaml e recovery/doctor mandam check_owner_environment. (1) Registrar GOVERNANCE_FILES_MISSING em reject_codes.py e recovery.py com passo run_bootstrap e comando esaa bootstrap --profile public, atualizando inventario (130 codigos); (2) detectar falta de AGENT_CONTRACT.yaml, ORCHESTRATOR_CONTRACT.yaml e agent_result.schema.json em service_core.py e diagnostics.py; (3) adicionar aviso informativo em init (cli_handlers.py) quando contratos faltarem sem quebrar bootstrap seguido de init; (4) criar tests/test_init_without_bootstrap.py.",
+      "status": "done",
+      "depends_on": [
+        "B39-A1-TASK-SCOPE"
+      ],
+      "targets": [
+        "src/esaa/reject_codes.py",
+        "src/esaa/recovery.py",
+        "src/esaa/service_core.py",
+        "src/esaa/diagnostics.py",
+        "src/esaa/cli_handlers.py",
+        "tests/test_reject_codes_inventory.py",
+        "tests/test_init_without_bootstrap.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/reject_codes.py",
+          "src/esaa/recovery.py",
+          "src/esaa/service_core.py",
+          "src/esaa/diagnostics.py",
+          "src/esaa/cli_handlers.py",
+          "tests/test_reject_codes_inventory.py",
+          "tests/test_init_without_bootstrap.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Depois de init sem bootstrap, claim falha com GOVERNANCE_FILES_MISSING e nao com WORKSPACE_INVALID",
+        "esaa doctor e esaa recovery GOVERNANCE_FILES_MISSING devolvem o passo run_bootstrap",
+        "bootstrap --profile public seguido de init e claim mantem comportamento sem regressao",
+        "tests/test_init_without_bootstrap.py e tests/test_reject_codes_inventory.py (130 codigos) passam"
+      ],
+      "required_review_mode": "regression",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:37:10Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/cli_handlers.py",
+          "AC2:file:src/esaa/diagnostics.py",
+          "AC2:file:src/esaa/recovery.py",
+          "AC3:file:tests/test_init_without_bootstrap.py",
+          "AC4:file:tests/test_reject_codes_inventory.py",
+          "AC4:note:pytest passed, ruff e mypy sem erros"
+        ]
+      },
+      "completed_at": "2026-12-14T17:41:37Z"
+    },
+    {
+      "task_id": "B39-ACH01-QA-SELF-REVIEW",
+      "task_kind": "impl",
+      "title": "Politica qa_self_review e revisor agent-qa-review registrado no template",
+      "description": "Corrigir o P1 ACH-01: no modo qa_role (identity.py:500-516), so o papel e verificado, permitindo que agent-qa faca claim, complete e approve da propria tarefa qa. (1) Adicionar politica qa_self_review (forbid|warn|allow) em runtime_policy.py e runtime_policy.schema.json com padrao warn quando ausente (aceita e marca _self_review: true no evento e no review-context via queries.py) e forbid no template RUNTIME_POLICY.yaml do bootstrap; (2) em forbid, recusar com SELF_REVIEW_FORBIDDEN quando revisor for assigned_to ou ator do ultimo complete do ciclo, reaproveitando regra do modo assinado; (3) registrar agent-qa-review (papel qa) em templates/agents_swarm.yaml; (4) na mensagem de SELF_REVIEW_FORBIDDEN em qa_role listar revisores possiveis (agent-qa-review, orchestrator, human-terminal) sem alterar recovery.py; (5) contar somente leitura quantos reviews historicos do ESAA-Core e do blog seriam recusados em forbid e registrar nas notes.",
+      "status": "done",
+      "depends_on": [
+        "B39-A1-TASK-SCOPE"
+      ],
+      "targets": [
+        "src/esaa/identity.py",
+        "src/esaa/runtime_policy.py",
+        "src/esaa/queries.py",
+        "src/esaa/templates/runtime_policy.schema.json",
+        "src/esaa/templates/RUNTIME_POLICY.yaml",
+        "src/esaa/templates/agents_swarm.yaml",
+        "tests/test_review_role_policy.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/identity.py",
+          "src/esaa/runtime_policy.py",
+          "src/esaa/queries.py",
+          "src/esaa/templates/runtime_policy.schema.json",
+          "src/esaa/templates/RUNTIME_POLICY.yaml",
+          "src/esaa/templates/agents_swarm.yaml",
+          "tests/test_review_role_policy.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Em forbid, agent-qa aprovando a propria tarefa qa falha com SELF_REVIEW_FORBIDDEN; em warn ou sem a politica, e aceito com _self_review: true",
+        "agent-qa-review revisando tarefa qa completada por agent-qa e aceito em forbid; agent-qa revisando impl continua aceito",
+        "Workspace novo de bootstrap tem agent-qa-review registrado e qa_self_review: forbid",
+        "Replay historico passa em verify --full, tests/test_review_role_policy.py e tests/test_review_runner_separation.py passam e contagem historica fica nas notes"
+      ],
+      "required_review_mode": "regression",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:41:40Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/identity.py",
+          "AC1:file:src/esaa/runtime_policy.py",
+          "AC2:file:tests/test_review_role_policy.py",
+          "AC3:file:src/esaa/templates/agents_swarm.yaml",
+          "AC3:file:src/esaa/templates/RUNTIME_POLICY.yaml",
+          "AC4:note:32 passed, ruff/mypy limpos, contagem historica ESAA-Core=22/267 blog=143/303"
+        ]
+      },
+      "completed_at": "2026-12-14T17:43:37Z"
+    },
+    {
+      "task_id": "B39-ACH02-CHAIN-BLOCKED",
+      "task_kind": "impl",
+      "title": "Retornar chain_status blocked em verify --chain sob erro de ambiente",
+      "description": "Corrigir o falso diagnostico P1 ACH-02 em store.py:220-224: verify_hash_chain transforma qualquer CorruptedStoreError em chain_status: broken, inclusive BLOCKED_ENVIRONMENT pela falta de ESAA_TRUST_ROOT. (1) Quando o codigo for da categoria environment, responder chain_status: blocked com error_code e error_message, reservando broken para CHAIN_BROKEN e corrupcao real; (2) em cli.py (:961-964), estender exit code 2 para chain_status == blocked mantendo fail-closed; (3) em recovery.py (:363), anexar a recuperacao do codigo real sem sobrescrever com CHAIN_BROKEN; (4) adicionar testes em tests/test_chain_visibility.py.",
+      "status": "done",
+      "depends_on": [
+        "B39-A7-INIT-BOOTSTRAP"
+      ],
+      "targets": [
+        "src/esaa/store.py",
+        "src/esaa/cli.py",
+        "src/esaa/recovery.py",
+        "tests/test_chain_visibility.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/store.py",
+          "src/esaa/cli.py",
+          "src/esaa/recovery.py",
+          "tests/test_chain_visibility.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Sem ESAA_TRUST_ROOT em workspace com identidade assinada, verify --chain responde blocked, BLOCKED_ENVIRONMENT, requires_human: true e sai com codigo 2",
+        "Com trust root e cadeia nao ancorada responde unanchored e sai com 0",
+        "Com cadeia adulterada responde broken com CHAIN_BROKEN e sai com 2; com cadeia integra responde ok e sai com 0",
+        "tests/test_chain_visibility.py e tests/test_event_hash_chain.py passam"
+      ],
+      "required_review_mode": "regression",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:43:41Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/store.py",
+          "AC1:file:src/esaa/cli.py",
+          "AC1:file:src/esaa/recovery.py",
+          "AC2:file:tests/test_chain_visibility.py",
+          "AC3:note:unanchored->0, ok->0, broken/CHAIN_BROKEN->2, blocked/BLOCKED_ENVIRONMENT->2",
+          "AC4:note:18 passed, ruff e mypy sem erros"
+        ]
+      },
+      "completed_at": "2026-12-14T17:45:07Z"
+    },
+    {
+      "task_id": "REL-ESAA-050B39",
+      "task_kind": "impl",
+      "title": "Release de manutencao esaa-core 0.5.0b39",
+      "description": "Preparar a release de manutencao esaa-core 0.5.0b39: (1) atualizar PACKAGE_VERSION = 0.5.0b39 em src/esaa/constants.py; (2) atualizar readme.md com versao e secao de garantias (task_write_scope, qa_self_review e limite do qa_role); (3) registrar em CHANGELOG.md as 5 correcoes e as 2 mudancas de comportamento (task_write_scope e qa_self_review + agent-qa-review); (4) validar Ruff, Black, mypy, pytest completo com PYTHONPATH=src, python3 -m build, twine check --strict e instalacao do wheel em venv limpa; (5) review por runner diferente do implementador; (6) somente com autorizacao explicita no turno: tag v0.5.0b39, push, PyPI e pipx install --force esaa-core==0.5.0b39.",
+      "status": "done",
+      "depends_on": [
+        "B39-A1-TASK-SCOPE",
+        "B39-A6-LINT-READINESS",
+        "B39-A7-INIT-BOOTSTRAP",
+        "B39-ACH01-QA-SELF-REVIEW",
+        "B39-ACH02-CHAIN-BLOCKED"
+      ],
+      "targets": [
+        "src/esaa/constants.py",
+        "readme.md",
+        "CHANGELOG.md"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/constants.py",
+          "readme.md",
+          "CHANGELOG.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "readme.md",
+        "CHANGELOG.md"
+      ],
+      "task_type": "release",
+      "acceptance_criteria": [
+        "constants.py, readme.md e CHANGELOG.md refletem 0.5.0b39 com as cinco correcoes e as duas mudancas de comportamento",
+        "ruff check, black --check, mypy src/esaa e PYTHONPATH=src python3 -B -m pytest -q passam sem falhas",
+        "build e twine check --strict passam e o wheel instalado em venv limpa responde esaa --version = 0.5.0b39",
+        "Review aprovado por runner diferente do implementador e esaa --root . verify --full responde ok"
+      ],
+      "required_review_mode": "release",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:45:11Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/constants.py",
+          "AC1:file:readme.md",
+          "AC1:file:CHANGELOG.md",
+          "AC2:note:ruff check src tests ok, mypy src/esaa 0 issues (93 files), pytest completo sem falhas",
+          "AC3:note:python3 -m build + twine check --strict PASSED + clean venv wheel esaa --version = 0.5.0b39",
+          "AC4:note:verify --full ok"
+        ]
+      },
+      "completed_at": "2026-12-14T17:54:45Z"
+    },
+    {
+      "task_id": "B39-REGRESSION-FIX",
+      "task_kind": "impl",
+      "title": "Alinhar 3 testes de regressao da 0.5.0b39",
+      "description": "Ajustar 3 regressoes detectadas na suite integral da b39: (1) em src/esaa/task_creation.py emitir NON_PATH_TARGET sem suprimir REFERENCE; (2) em tests/test_cli_error_contract.py alinhar expectativa para GOVERNANCE_FILES_MISSING; (3) em tests/test_public_beta_release.py registrar agents_swarm.yaml (agent-qa-review) em INTENTIONAL_TEMPLATE_DIVERGENCES.",
+      "status": "done",
+      "depends_on": [
+        "B39-A6-LINT-READINESS",
+        "B39-A7-INIT-BOOTSTRAP",
+        "B39-ACH01-QA-SELF-REVIEW"
+      ],
+      "targets": [
+        "src/esaa/task_creation.py",
+        "tests/test_cli_error_contract.py",
+        "tests/test_public_beta_release.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/esaa/task_creation.py",
+          "tests/test_cli_error_contract.py",
+          "tests/test_public_beta_release.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "tests/test_agent_11.py, tests/test_cli_error_contract.py, tests/test_public_beta_release.py e tests/test_task_readiness_lint.py passam"
+      ],
+      "required_review_mode": "regression",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-14T17:53:15Z",
+      "verification": {
+        "checks": [
+          "AC1:file:src/esaa/task_creation.py",
+          "AC1:file:tests/test_cli_error_contract.py",
+          "AC1:file:tests/test_public_beta_release.py",
+          "AC1:note:83 passed (test_agent_11 + test_cli_error_contract + test_public_beta_release + test_task_readiness_lint), ruff e mypy sem erros"
+        ]
+      },
+      "completed_at": "2026-12-14T17:54:21Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 229
+      "done": 237
     },
     "by_kind": {
-      "impl": 153,
+      "impl": 161,
       "qa": 45,
       "spec": 31
     }

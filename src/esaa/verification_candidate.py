@@ -65,15 +65,16 @@ def prepare_candidate(
     conf = current_config(events)
     ids = validate_check_ids(task.get("executable_checks", []), events)
     checks = [c for c in conf["config"]["checks"] if c["id"] in ids]
+    policy = load_policy(root)
     event, updates = validate_agent_output(
-        candidate, load_agent_result_schema(root), load_agent_contract(root), task
+        candidate, load_agent_result_schema(root), load_agent_contract(root), task, policy=policy
     )
     if any(u["path"].startswith("runtime://") for u in updates):
         raise ESAAError(
             "VERIFICATION_CONFIG_INVALID", "external file effects are unsupported for executable checks"
         )
     updates = _normalize_file_updates(root, updates)
-    validate_file_update_resource_limits(updates, load_policy(root))
+    validate_file_update_resource_limits(updates, policy)
     patterns = [p for c in checks for p in c["inputs"]]
     files: dict[str, bytes] = {}
     source_manifest = {}

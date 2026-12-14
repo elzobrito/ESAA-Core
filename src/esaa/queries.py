@@ -250,6 +250,8 @@ def review_context(root: Path, task_id: str, actor: str) -> dict[str, Any]:
         review_mode=task.get("required_review_mode"),
         last_event_seq=events[-1]["event_seq"],
         policy=mode,
+        qa_self_review=policy.get("qa_self_review", "warn"),
+        self_review=bool(actor in {str(task.get("assigned_to") or ""), str(completed.get("actor") or "")}),
         runner_separation=separation,
         signature_required=registry["active"],
         independence_proven=False,

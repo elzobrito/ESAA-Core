@@ -155,4 +155,9 @@ def delivery_integrity(root: Path, completed: Row, effects: list[Row], outputs: 
                 ),
             )
         )
-    return dict(git=delivery.get("git", dict(status="unknown", dirty=None, base_commit=None)), outputs=rows)
+    result: Row = dict(
+        git=delivery.get("git", dict(status="unknown", dirty=None, base_commit=None)), outputs=rows
+    )
+    if delivery.get("scope_warnings"):
+        result["scope_warnings"] = list(delivery["scope_warnings"])
+    return result

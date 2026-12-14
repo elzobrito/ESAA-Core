@@ -129,6 +129,8 @@ def _handle_bootstrap(ctx: CliContext) -> dict[str, Any]:
 
 
 def _handle_init(ctx: CliContext) -> dict[str, Any]:
+    from .diagnostics import missing_governance_files
+
     args = ctx.args
     result = ctx.service.init(
         run_id=args.run_id,
@@ -138,6 +140,10 @@ def _handle_init(ctx: CliContext) -> dict[str, Any]:
     )
     if args.with_chain:
         result["chain"] = init_hash_chain(ctx.root)
+    missing = missing_governance_files(ctx.root)
+    if missing:
+        result["missing_governance_files"] = missing
+        result["warning"] = "Governance contracts missing; run 'esaa bootstrap --profile public'."
     return result
 
 
@@ -148,6 +154,9 @@ def _handle_run(ctx: CliContext) -> dict[str, Any]:
 
 
 def _handle_submit(ctx: CliContext) -> dict[str, Any]:
+    from .diagnostics import assert_governance_files
+
+    assert_governance_files(ctx.root)
     args = ctx.args
     agent_output = read_json_arg(args.file)
     if not isinstance(agent_output, dict):
@@ -163,6 +172,9 @@ def _handle_submit(ctx: CliContext) -> dict[str, Any]:
 
 
 def _handle_claim(ctx: CliContext) -> dict[str, Any]:
+    from .diagnostics import assert_governance_files
+
+    assert_governance_files(ctx.root)
     args = ctx.args
     if args.if_context is not None:
         event = {"action": "claim", "task_id": args.task_id, "prior_status": "todo"}
@@ -189,6 +201,9 @@ def _handle_claim(ctx: CliContext) -> dict[str, Any]:
 
 
 def _handle_complete(ctx: CliContext) -> dict[str, Any]:
+    from .diagnostics import assert_governance_files
+
+    assert_governance_files(ctx.root)
     args = ctx.args
     file_updates = read_file_updates(args.file_updates) if args.file_updates else None
     return ctx.service.complete_task(
@@ -587,6 +602,9 @@ def _capabilities(ctx: CliContext) -> dict[str, Any]:
     try:
         import yaml
 
+        from .diagnostics import assert_governance_files
+
+        assert_governance_files(ctx.root)
         revision = contract_digest(ctx.root) if actor else ""
         contract = load_agent_contract(ctx.root)
         schema = load_agent_result_schema(ctx.root)

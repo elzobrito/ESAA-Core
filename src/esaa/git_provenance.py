@@ -72,9 +72,23 @@ def checkout_digest(root: Path, path: str) -> Row:
         return dict(status="unavailable", sha256=None)
 
 
-def attach_delivery(root: Path, event: Row, task: Row, effects: list[Row]) -> None:
+def attach_delivery(
+    root: Path,
+    event: Row,
+    task: Row,
+    effects: list[Row],
+    *,
+    policy: Row | None = None,
+    scope_warnings: list[str] | None = None,
+) -> None:
     if event["action"] != "complete":
         return
+    if scope_warnings is None and policy is not None and effects:
+        from .runtime_policy import task_write_scope_mode
+        from .validator import find_task_scope_violations
+
+        if task_write_scope_mode(policy) == "advisory":
+            scope_warnings = find_task_scope_violations(effects, task)
     outputs = {
         entry["path"]: dict(
             path=entry["path"], source="effect", sha256=entry["after_sha256"], status="planned"
@@ -84,4 +98,7 @@ def attach_delivery(root: Path, event: Row, task: Row, effects: list[Row]) -> No
     for path in task.get("outputs", {}).get("files", []):
         if path not in outputs:
             outputs[path] = dict(path=path, source="no_effect", **checkout_digest(root, path))
-    event["delivery"] = dict(version=1, git=git_observation(root), outputs=list(outputs.values()))
+    delivery: Row = dict(version=1, git=git_observation(root), outputs=list(outputs.values()))
+    if scope_warnings:
+        delivery["scope_warnings"] = list(scope_warnings)
+    event["delivery"] = delivery

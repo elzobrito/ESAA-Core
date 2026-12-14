@@ -123,3 +123,78 @@ def validate_hotfix_scope_entries(scopes: list[str], *, legacy: bool = False) ->
                 raise ESAAError("HOTFIX_SCOPE_INVALID", f"directory scope must end with '/': {raw}")
         validated.append(norm)
     return validated
+
+
+def is_path_like_scope(value: str) -> bool:
+    """Return True when a task target/output looks like a file path, directory prefix, or glob."""
+    if not isinstance(value, str):
+        return False
+    raw = value.strip()
+    if not raw or any(ch.isspace() for ch in raw):
+        return False
+    if "<" in raw or ">" in raw:
+        return False
+    if raw.startswith("runtime://"):
+        return True
+    norm = normalize_rel_path(raw)
+    if not norm or norm in {".", ".."}:
+        return False
+    has_sep = "/" in norm
+    has_glob = any(ch in norm for ch in ("*", "?", "["))
+    last = PurePosixPath(norm.rstrip("/")).name
+    has_ext = "." in last and not last.startswith(".")
+    return has_sep or has_glob or has_ext
+
+
+def declared_task_write_scope(task: dict[str, Any]) -> list[str]:
+    """Return normalized path-like entries from task outputs.files U targets."""
+    raw_entries: list[str] = []
+    outputs = task.get("outputs")
+    if isinstance(outputs, dict):
+        files = outputs.get("files")
+        if isinstance(files, list):
+            raw_entries.extend(str(item) for item in files if isinstance(item, str))
+    targets = task.get("targets")
+    if isinstance(targets, list):
+        raw_entries.extend(str(item) for item in targets if isinstance(item, str))
+    out: list[str] = []
+    seen: set[str] = set()
+    for entry in raw_entries:
+        if not is_path_like_scope(entry):
+            continue
+        stripped = entry.strip()
+        if stripped.startswith("runtime://"):
+            norm = stripped
+        else:
+            norm = normalize_rel_path(stripped)
+            if stripped.endswith("/") and not norm.endswith("/"):
+                norm += "/"
+        if norm and norm not in seen:
+            seen.add(norm)
+            out.append(norm)
+    return out
+
+
+def path_matches_task_scope(path: str, patterns: list[str]) -> bool:
+    """Match a normalized relative path against exact paths, directory prefixes (with or without '/'), or globs."""
+    norm_path = normalize_rel_path(path)
+    path_parts = PurePosixPath(norm_path).parts
+    for pattern in patterns:
+        if pattern.startswith("runtime://"):
+            continue
+        norm_pat = normalize_rel_path(pattern)
+        if any(ch in norm_pat for ch in ("*", "?", "[")):
+            if fnmatch.fnmatch(norm_path, norm_pat):
+                return True
+            continue
+        if norm_path == norm_pat.rstrip("/"):
+            return True
+        if pattern.endswith("/"):
+            if path_within_scope(norm_path, pattern):
+                return True
+            continue
+        # Directory prefix without trailing '/' (e.g. 'src/content/posts' matches 'src/content/posts/a.md')
+        pat_parts = PurePosixPath(norm_pat).parts
+        if pat_parts and len(path_parts) > len(pat_parts) and path_parts[: len(pat_parts)] == pat_parts:
+            return True
+    return False

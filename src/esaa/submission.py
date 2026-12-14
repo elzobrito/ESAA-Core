@@ -210,7 +210,7 @@ class SubmissionMixin:
         planned_effects: dict[str, Any] | None = None
         effects_for_result: list[dict[str, Any]] = []
         try:
-            validated_event, file_updates = validate_agent_output(agent_output, schema, contract, task)
+            validated_event, file_updates = validate_agent_output(agent_output, schema, contract, task, policy)
             if validated_event["action"] == "claim":
                 assert_claim_admissible(known_tasks, task)
                 assert_task_ready(task, policy)
@@ -220,7 +220,7 @@ class SubmissionMixin:
             file_updates = _normalize_file_updates(self.root, file_updates)
             validate_file_update_resource_limits(file_updates, policy, task)
             file_updates = resolve_external_file_updates(self.root, task, file_updates)
-            validate_resolved_file_boundaries(file_updates, contract, task)
+            validate_resolved_file_boundaries(file_updates, contract, task, policy)
             from .identity import authorize_agent_event
 
             validated_event.update(
@@ -259,7 +259,7 @@ class SubmissionMixin:
                 candidate_events.append(write_event)
                 apply_events(state, [write_event])
                 files_written += len(file_updates)
-            attach_delivery(self.root, agent_event, task, effects_for_result)
+            attach_delivery(self.root, agent_event, task, effects_for_result, policy=policy)
             if validated_event["action"] == "issue.report":
                 # M-03: validacao interna em build_hotfix_event (raise_on_invalid=True).
                 hotfix_event = build_hotfix_event(events + candidate_events, validated_event)
@@ -413,12 +413,13 @@ class SubmissionMixin:
         limit_checks: list[tuple[dict[str, Any], list[dict[str, Any]]]] | None = None,
     ) -> int:
         current_seq = next_event_seq(events + new_events)
-        activity_event, file_updates = validate_agent_output(output, schema, contract, task)
+        policy = self._policy()
+        activity_event, file_updates = validate_agent_output(output, schema, contract, task, policy)
         validate_evidence(self.root, events + new_events, self.adapter.agent_id, output)
         file_updates = _normalize_file_updates(self.root, file_updates)
-        validate_file_update_resource_limits(file_updates, self._policy(), task)
+        validate_file_update_resource_limits(file_updates, policy, task)
         file_updates = resolve_external_file_updates(self.root, task, file_updates)
-        validate_resolved_file_boundaries(file_updates, contract, task)
+        validate_resolved_file_boundaries(file_updates, contract, task, policy)
         known_roadmap, _, _ = materialize(events + new_events)
         known_task_ids = {item["task_id"] for item in known_roadmap.get("tasks", [])}
         candidate_events: list[dict[str, Any]] = []
@@ -474,7 +475,7 @@ class SubmissionMixin:
             _ = materialize(events + new_events + candidate_events)
             files_written += len(file_updates)
             accepted_write_set = current_write_set
-        attach_delivery(self.root, agent_event, task, effects if file_updates else [])
+        attach_delivery(self.root, agent_event, task, effects if file_updates else [], policy=policy)
         if activity_event["action"] == "issue.report":
             # M-03: validacao interna em build_hotfix_event (raise_on_invalid=True).
             hotfix_event = build_hotfix_event(events + new_events + candidate_events, activity_event)
